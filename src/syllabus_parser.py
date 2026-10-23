@@ -210,87 +210,70 @@ Extract 3-5 main topics, each with 2-3 subtopics. No explanations, just the JSON
         return topics if topics else [{"name": "Course Content", "subtopics": ["Fundamentals", "Applications", "Practice"]}]
     
     def _advanced_text_extraction(self, text: str) -> List[Dict]:
-        """Advanced text-based topic extraction using multiple strategies"""
-        topics = []
-        
-        # Strategy 1: Look for structured content (chapters, units, etc.)
-        structured_topics = self._extract_structured_topics(text)
-        if structured_topics:
-            topics.extend(structured_topics)
-        
-        # Strategy 2: Look for bullet points and lists
-        list_topics = self._extract_list_topics(text)
-        if list_topics:
-            topics.extend(list_topics)
-        
-        # Strategy 3: Look for educational keywords and patterns
-        keyword_topics = self._extract_keyword_topics(text)
-        if keyword_topics:
-            topics.extend(keyword_topics)
-        
-        # Remove duplicates and merge similar topics
-        topics = self._merge_similar_topics(topics)
-        
-        return topics if topics else [{"name": "Course Content", "subtopics": ["Fundamentals", "Applications", "Practice"]}]
-    
+        """Text-only topic extraction, used on its own or to back up the AI.
+
+        The strategies are tried in order of how much we trust them. They
+        used to be concatenated, which meant a "Week 1" heading, its bullet
+        list, and a keyword guess all showed up as separate topics.
+        """
+        for strategy in (self._extract_structured_topics,
+                         self._extract_list_topics,
+                         self._extract_keyword_topics):
+            topics = strategy(text)
+            if topics:
+                return self._merge_similar_topics(topics)
+
+        return [{"name": "Course Content", "subtopics": ["Fundamentals", "Applications", "Practice"]}]
+
+    # Section headings: "Week 3: Supervised Learning", "Unit 2 - Graphs",
+    # "1. Introduction", "1) Introduction", or an ALL CAPS line.
+    _SECTION_HEADING = re.compile(
+        r'^(?:chapter|unit|topic|week|module|section|part|lecture|lesson)\s*\d+\s*[:.\-\u2013]?\s*(.+)$',
+        re.IGNORECASE,
+    )
+    _NUMBERED_HEADING = re.compile(r'^\d{1,2}[.)]\s+(.+)$')
+    _CAPS_HEADING = re.compile(r'^[A-Z][A-Z0-9&/\s]{3,}$')
+    _BULLET = re.compile(r'^(?:[-\u2022*\u25cb]|[a-z][.)])\s+(.+)$')
+    # "Course: ...", "Instructor: ..." etc. describe the course, they aren't topics
+    _METADATA_PREFIXES = ('course', 'syllabus', 'instructor', 'professor', 'credits',
+                          'semester', 'term', 'email', 'office hours', 'prerequisite',
+                          'grading', 'textbook')
+
     def _extract_structured_topics(self, text: str) -> List[Dict]:
-        """Extract topics from structured content like chapters, units, etc."""
+        """Extract topics from headings (chapters, weeks, units...) with their bullet points."""
         topics = []
-        lines = text.split('\n')
         current_topic = None
-        
-        # Enhanced patterns for structured content
-        topic_patterns = [
-            r'^(Chapter|Unit|Topic|Week|Module|Section|Part)\s*(\d+)[:.]?\s*(.+)',
-            r'^(\d+)\.?\s+(.+)',  # Numbered items
-            r'^([A-Z][A-Z\s]+)$',  # All caps headings
-            r'^([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*):',  # Title Case with colon
-            r'^\s*[-•*]\s*([A-Z][a-z]+(?:\s+[A-Za-z]+)*)',  # Bulleted items
-        ]
-        
-        for line in lines:
-            line = line.strip()
-            if not line or len(line) < 3:
+
+        for raw_line in text.split('\n'):
+            line = raw_line.strip()
+            if len(line) < 3:
                 continue
-            
-            # Check if this line matches a topic pattern
-            is_topic = False
-            for pattern in topic_patterns:
-                match = re.match(pattern, line, re.IGNORECASE)
+
+            if line.lower().startswith(self._METADATA_PREFIXES) and ':' in line:
+                continue
+
+            heading = None
+            for pattern in (self._SECTION_HEADING, self._NUMBERED_HEADING):
+                match = pattern.match(line)
                 if match:
-                    # Save previous topic
-                    if current_topic:
-                        topics.append(current_topic)
-                    
-                    # Start new topic
-                    if len(match.groups()) >= 3:
-                        topic_name = match.group(3).strip()
-                    elif len(match.groups()) >= 2:
-                        topic_name = match.group(2).strip()
-                    else:
-                        topic_name = match.group(1).strip()
-                    
-                    # Clean up topic name
-                    topic_name = re.sub(r'^[-•*○]\s*', '', topic_name)
-                    
-                    if len(topic_name) > 2:
-                        current_topic = {"name": topic_name, "subtopics": []}
-                        is_topic = True
+                    heading = match.group(1).strip()
                     break
-            
-            # If not a topic header, might be a subtopic
-            if not is_topic and current_topic:
-                if line.startswith(('-', '•', '*', '○')) or re.match(r'^\w+\)', line):
-                    subtopic = re.sub(r'^[-•*○]\s*|\w+\)\s*', '', line).strip()
-                    if subtopic and len(subtopic) > 2:
-                        current_topic["subtopics"].append(subtopic)
-        
-        # Add the last topic
-        if current_topic:
-            topics.append(current_topic)
-        
+            if heading is None and self._CAPS_HEADING.match(line):
+                heading = line.title()
+
+            if heading:
+                current_topic = {"name": heading.rstrip(':'), "subtopics": []}
+                topics.append(current_topic)
+                continue
+
+            bullet = self._BULLET.match(line)
+            if bullet and current_topic is not None:
+                subtopic = bullet.group(1).strip()
+                if len(subtopic) > 2:
+                    current_topic["subtopics"].append(subtopic)
+
         return topics
-    
+
     def _extract_list_topics(self, text: str) -> List[Dict]:
         """Extract topics from bulleted or numbered lists"""
         topics = []
@@ -363,7 +346,9 @@ Extract 3-5 main topics, each with 2-3 subtopics. No explanations, just the JSON
             matched_keywords = []
             
             for keyword in keywords:
-                if keyword in text_lower:
+                # Whole-word match: plain substring matching made "py" hit
+                # "numpy" and "ml" hit "html".
+                if re.search(r'\b' + re.escape(keyword) + r'\b', text_lower):
                     if len(keyword.split()) > 1:  # Multi-word exact match
                         score += 3
                     else:
@@ -423,7 +408,7 @@ Extract 3-5 main topics, each with 2-3 subtopics. No explanations, just the JSON
             if i in used_indices:
                 continue
             
-            current_topic = topic.copy()
+            current_topic = {**topic, 'subtopics': list(topic['subtopics'])}
             used_indices.add(i)
             
             # Look for similar topics
@@ -437,8 +422,8 @@ Extract 3-5 main topics, each with 2-3 subtopics. No explanations, just the JSON
                     current_topic['subtopics'].extend(other_topic['subtopics'])
                     used_indices.add(j)
             
-            # Remove duplicate subtopics
-            current_topic['subtopics'] = list(set(current_topic['subtopics']))[:6]  # Limit to 6
+            # Remove duplicate subtopics, keeping syllabus order
+            current_topic['subtopics'] = list(dict.fromkeys(current_topic['subtopics']))[:6]
             merged.append(current_topic)
         
         return merged[:8]  # Limit to 8 topics total
