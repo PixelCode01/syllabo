@@ -69,3 +69,13 @@ def test_progress_survives_reload(engine):
     reloaded = SpacedRepetitionEngine(data_file=engine.data_file)
     assert reloaded.items["Trees"].description == "binary trees and BSTs"
     assert reloaded.items["Trees"].interval_index == 1
+
+
+def test_new_topic_is_not_shown_as_due(engine):
+    engine.add_topic("Heaps")
+    stats = engine.get_topic_stats("Heaps")
+    assert stats["days_until_review"] == 1
+    assert engine.get_due_topics() == []
+
+    engine.items["Heaps"].next_review = (datetime.now() - timedelta(hours=1)).isoformat()
+    assert engine.get_topic_stats("Heaps")["days_until_review"] == 0

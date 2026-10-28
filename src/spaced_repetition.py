@@ -1,4 +1,5 @@
 import json
+import math
 import os
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
@@ -172,13 +173,11 @@ class SpacedRepetitionEngine:
         success_rate = (item.total_successes / item.total_reviews * 100) if item.total_reviews > 0 else 0
         
         next_review = datetime.fromisoformat(item.next_review)
-        # Calculate days until review and ensure it's an integer
-        time_delta = (next_review - datetime.now())
-        days_until_review = time_delta.days if time_delta.days is not None else 0
-        
-        # Ensure days_until_review is never negative
-        days_until_review = max(0, days_until_review)
-        
+        # Round up: something due in 23 hours is "1 day" away, not "due now".
+        # timedelta.days floors, which made every freshly added topic show as due.
+        seconds_left = (next_review - datetime.now()).total_seconds()
+        days_until_review = 0 if seconds_left <= 0 else math.ceil(seconds_left / 86400)
+
         return {
             'topic_name': item.topic_name,
             'description': item.description,
