@@ -44,14 +44,6 @@ class ExportSystem:
         else:
             raise ValueError(f"Unsupported export format: {format_type}")
     
-    def _get_resource_url(self, resource: Dict) -> str:
-        """Get the appropriate URL for a video or playlist"""
-        resource_type = resource.get('type', 'video')
-        if resource_type == 'playlist':
-            return f"https://youtube.com/playlist?list={resource['id']}"
-        else:
-            return f"https://youtube.com/watch?v={resource['id']}"
-    
     def export_to_csv(self, videos: List[Dict], topic: str, filename: Optional[str] = None) -> str:
         """Export video results to CSV format"""
         if not filename:
@@ -280,36 +272,6 @@ class ExportSystem:
             self.logger.error(f"HTML export failed: {e}")
             raise
     
-    def export_to_file(self, videos: List[Dict], topic: str, format_type: str = 'json') -> str:
-        """Export video results to a file in the specified format
-        
-        Args:
-            videos: List of video dictionaries
-            topic: Topic name
-            format_type: Export format (json, csv, md, html)
-            
-        Returns:
-            Filename of the exported file
-        """
-        # Create exports directory if it doesn't exist
-        os.makedirs('exports', exist_ok=True)
-        
-        # Generate filename with timestamp
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = os.path.join('exports', f"syllabo_export_{topic.replace(' ', '_')}_{timestamp}.{format_type}")
-        
-        # Call appropriate export method based on format
-        if format_type == 'json':
-            return self.export_to_json(videos, filename)
-        elif format_type == 'csv':
-            return self.export_to_csv(videos, filename)
-        elif format_type == 'md' or format_type == 'markdown':
-            return self.export_to_markdown(videos, filename)
-        elif format_type == 'html':
-            return self.export_to_html(videos, filename)
-        else:
-            raise ValueError(f"Unsupported format: {format_type}")
-    
     def export_comprehensive(self, topics_videos: Dict[str, List[Dict]], 
                            format_type: str = 'json', filename: Optional[str] = None) -> str:
         """Export comprehensive results for multiple topics"""
@@ -339,15 +301,19 @@ class ExportSystem:
     
     def _get_resource_url(self, resource: Dict) -> str:
         """Extract URL from a resource (video or playlist)"""
-        if 'url' in resource:
+        if resource.get('url'):
             return resource['url']
-        elif 'video_id' in resource:
+        if resource.get('video_id'):
             return f"https://www.youtube.com/watch?v={resource['video_id']}"
-        elif 'playlist_id' in resource:
+        if resource.get('playlist_id'):
             return f"https://www.youtube.com/playlist?list={resource['playlist_id']}"
-        else:
-            return "URL not available"
-    
+        # Search results and videos loaded from the database only carry an id.
+        if resource.get('id'):
+            if resource.get('type') == 'playlist':
+                return f"https://www.youtube.com/playlist?list={resource['id']}"
+            return f"https://www.youtube.com/watch?v={resource['id']}"
+        return "URL not available"
+
     def _export_comprehensive_markdown(self, topics_videos: Dict[str, List[Dict]], filename: str) -> str:
         """Export comprehensive results to Markdown format"""
         try:
