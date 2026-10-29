@@ -100,7 +100,7 @@ def main():
     
     # Copy additional files to the main directory
     files_to_copy = [
-        "README.md", "LICENSE", ".env.example", "INSTALLATION.md",
+        "README.md", "LICENSE", ".env.example",
         "WINDOWS_DEFENDER_GUIDE.md", "ANTIVIRUS_TROUBLESHOOTING.md",
         "WINDOWS_README.md"
     ]

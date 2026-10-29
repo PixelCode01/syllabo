@@ -1,0 +1,50 @@
+# Setup, building and releases
+
+## From source
+
+Python 3.10 or newer.
+
+```bash
+pip install -r requirements.txt
+python main.py
+```
+
+App data (SQLite database, spaced repetition state, quiz history) lives in
+`data/`, logs in `logs/`. Delete `data/` to start fresh.
+
+## Docker
+
+```bash
+cp .env.example .env
+docker compose --profile app run --rm syllabo          # interactive menu
+docker compose --profile app run --rm syllabo python main.py search --topic "graphs"
+docker compose --profile dev run --rm syllabo-dev      # shell with the repo mounted
+```
+
+`data/` and `logs/` are mounted from the host so progress survives rebuilds.
+
+## Building a standalone binary
+
+The release binaries are built with PyInstaller:
+
+```bash
+pip install pyinstaller
+python build-linux.py     # Linux and macOS
+python build-windows.py   # Windows
+```
+
+Output goes to `dist/`. Windows Defender sometimes flags unsigned PyInstaller
+executables; if that happens, run from source or add an exclusion for the
+folder.
+
+## Releasing
+
+Bump the version in `src/version.py`, then push a tag:
+
+```bash
+git tag v1.4.0
+git push origin v1.4.0
+```
+
+`.github/workflows/build-release.yml` builds Windows, macOS and Linux binaries
+and attaches them to a GitHub release.
