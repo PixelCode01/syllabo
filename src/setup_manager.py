@@ -26,6 +26,22 @@ class SetupManager:
         """Check if this is the first run"""
         return not self.setup_file.exists()
     
+    def should_run_setup(self, args, interactive: bool) -> bool:
+        """Decide whether to show the first-run wizard.
+
+        It needs a terminal to answer its prompts, so it's skipped when input
+        is piped or scripted (it used to fail there with "EOF when reading a
+        line"). It's also skipped for --help, when a Gemini key is already in
+        the environment, and when SYLLABO_SKIP_SETUP is set.
+        """
+        if not self.is_first_run():
+            return False
+        if any(arg in ('-h', '--help') for arg in args):
+            return False
+        if os.getenv('SYLLABO_SKIP_SETUP') or os.getenv('GEMINI_API_KEY'):
+            return False
+        return interactive
+
     def mark_setup_complete(self):
         """Mark setup as completed"""
         try:
