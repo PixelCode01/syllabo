@@ -3,7 +3,7 @@ import argparse
 
 def create_parser():
     parser = argparse.ArgumentParser(
-        description='Syllabo Enhanced - AI-Powered YouTube Video Finder',
+        description='Syllabo - turn a course syllabus into a study plan',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog='''
     Examples:
