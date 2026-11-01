@@ -145,7 +145,7 @@ YOUTUBE_API_KEY=your_youtube_api_key_here
 4. Copy the generated key
 
 [dim]Note: Gemini API has a generous free tier. If you skip this, 
-Syllabo will use free AI services (which work but are less reliable).[/dim]""",
+Syllabo will use its offline text analysis, which is less accurate.[/dim]""",
             border_style="bright_blue",
             title="[bold bright_cyan]Gemini AI Configuration[/bold bright_cyan]",
             title_align="center"
@@ -164,7 +164,7 @@ Syllabo will use free AI services (which work but are less reliable).[/dim]""",
             await self._configure_gemini_key()
         else:
             self.console.print("[yellow]⏭️  Skipping Gemini setup - you can configure it later in .env file[/yellow]")
-            self.console.print("[dim]Syllabo will use free AI services for now.[/dim]")
+            self.console.print("[dim]Syllabo will use offline text analysis for now.[/dim]")
     
     async def _configure_gemini_key(self):
         """Configure Gemini API key"""

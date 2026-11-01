@@ -185,7 +185,7 @@ class ConfigManager:
             "3. Click 'Create API Key'\n"
             "4. Copy the generated API key\n\n"
             "[dim]The API key should look like: AIzaSyC-dK_N5TGz...[/dim]\n\n"
-            "[bright_yellow]Note:[/bright_yellow] Gemini API is optional. The app works with free AI services if not configured.",
+            "[bright_yellow]Note:[/bright_yellow] Gemini API is optional. Without it the app uses offline text analysis.",
             border_style="bright_yellow",
             title="[bold bright_yellow]Setup Instructions[/bold bright_yellow]"
         )
@@ -202,7 +202,7 @@ class ConfigManager:
                 return
         
         # Option to skip
-        if Confirm.ask("[bright_yellow]Do you want to skip Gemini API configuration? (App will use free AI services)[/bright_yellow]"):
+        if Confirm.ask("[bright_yellow]Do you want to skip Gemini API configuration? (the app will use offline text analysis)[/bright_yellow]"):
             self.console.print("[dim]Skipping Gemini API configuration. Free AI services will be used.[/dim]")
             return
         
@@ -260,8 +260,7 @@ class ConfigManager:
         else:
             self.console.print("[yellow]Gemini API key not configured - skipping test[/yellow]")
         
-        # Test free AI services
-        self.console.print("\n[bright_cyan]Testing free AI services...[/bright_cyan]")
+        self.console.print("\n[bright_cyan]Testing offline text analysis...[/bright_cyan]")
         self._test_free_ai_services()
     
     def reset_configuration(self):
@@ -472,21 +471,14 @@ GEMINI_API_KEY=your_gemini_api_key_here_optional"""
             self.console.print(f"[red]❌ Gemini API test failed: {e}[/red]")
     
     def _test_free_ai_services(self):
-        """Test free AI services availability"""
+        """Check the offline fallback that's used without a Gemini key."""
         try:
-            # Import AI client to test free services
             from .ai_client import AIClient
-            
-            ai_client = AIClient()
-            
-            with self.console.status("[bright_cyan]Testing free AI services..."):
-                # This will test the free services
-                test_result = ai_client._get_intelligent_completion("Test prompt")
-            
+
+            test_result = AIClient()._get_intelligent_completion("Extract topics from: arrays, linked lists")
             if test_result and not test_result.startswith("Error:"):
-                self.console.print("[bright_green]✅ Free AI services are available![/bright_green]")
+                self.console.print("[bright_green]✅ Offline text analysis works[/bright_green]")
             else:
-                self.console.print("[yellow]⚠️  Free AI services may have limited availability[/yellow]")
-                
+                self.console.print("[yellow]⚠️  Offline text analysis returned nothing[/yellow]")
         except Exception as e:
-            self.console.print(f"[red]❌ Free AI services test failed: {e}[/red]")
+            self.console.print(f"[red]❌ Offline text analysis failed: {e}[/red]")
