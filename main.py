@@ -3237,6 +3237,72 @@ For detailed help on any command, use:
         except Exception as e:
             self.console.print(f"[red]Error showing prediction insights: {e}[/red]")
 
+    async def _handle_history_command(self, args):
+        """List recently analyzed syllabi (`history`)."""
+        syllabi = self.db.get_recent_syllabi(max(1, args.limit))
+        if not syllabi:
+            self.console.print("[yellow]No syllabi analyzed yet. Try: python main.py analyze --file your_syllabus.pdf[/yellow]")
+            return
+        table = Table(title="Recent syllabi", header_style="bold bright_cyan")
+        table.add_column("ID", justify="right", style="dim")
+        table.add_column("Title")
+        table.add_column("Topics", justify="right")
+        table.add_column("Analyzed", style="dim")
+        for syllabus in syllabi:
+            topics = self.db.get_topics_by_syllabus_id(syllabus["id"])
+            table.add_row(str(syllabus["id"]), syllabus["title"] or "(untitled)",
+                          str(len(topics)), str(syllabus["created_at"] or ""))
+        self.console.print(table)
+        self.console.print("[dim]Export one with: python main.py export --syllabus-id ID --format markdown[/dim]")
+
+    async def _handle_export_command(self, args):
+        """Export a syllabus's topics and saved videos (`export`)."""
+        from src.export_system import ExportSystem
+
+        syllabus = self.db.get_syllabus_by_id(args.syllabus_id)
+        if not syllabus:
+            self.console.print(f"[red]No syllabus with ID {args.syllabus_id}. Run 'python main.py history' to see IDs.[/red]")
+            return
+        topics = self.db.get_topics_by_syllabus_id(args.syllabus_id)
+        if not topics:
+            self.console.print(f"[yellow]'{syllabus['title']}' has no topics to export.[/yellow]")
+            return
+
+        topics_videos = {topic["name"]: self.db.get_topic_videos(topic["id"]) for topic in topics}
+        video_count = sum(len(v) for v in topics_videos.values())
+
+        if args.preview:
+            table = Table(title=f"Preview: {syllabus['title']}", header_style="bold bright_cyan")
+            table.add_column("Topic")
+            table.add_column("Saved videos", justify="right")
+            table.add_column("Top video")
+            for name, videos in topics_videos.items():
+                table.add_row(name, str(len(videos)), videos[0].get("title", "") if videos else "-")
+            self.console.print(table)
+            if Prompt.ask("Save this export?", choices=["y", "n"], default="y") != "y":
+                return
+
+        extension = {"markdown": "md"}.get(args.format, args.format)
+        safe_title = "".join(c if c.isalnum() else "_" for c in syllabus["title"] or "syllabus")[:40]
+        filename = f"{safe_title}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.{extension}"
+        path = ExportSystem().export_comprehensive(topics_videos, args.format, filename)
+        self.console.print(f"[green]Exported {len(topics_videos)} topics and {video_count} videos to {path}[/green]")
+
+    async def _handle_ai_status_command(self, args):
+        """Show which AI services are configured and optionally test them (`ai-status`)."""
+        self.console.print(Panel(self.ai_client.get_service_status(), title="AI services", border_style="bright_cyan"))
+        if not args.test:
+            self.console.print("[dim]Add --test to send a short request to each service.[/dim]")
+            return
+        with self.console.status("Testing AI services..."):
+            results = await self.ai_client.test_services()
+        table = Table(header_style="bold bright_cyan")
+        table.add_column("Service")
+        table.add_column("Status")
+        for name, ok in results.items():
+            table.add_row(name, "[green]working[/green]" if ok else "[red]not responding[/red]")
+        self.console.print(table)
+
 async def main():
     """Main application entry point"""
     
@@ -3311,6 +3377,12 @@ async def main():
             await app._handle_platforms_command(args)
         elif args.command == 'config':
             await app._handle_config_command(args)
+        elif args.command == 'history':
+            await app._handle_history_command(args)
+        elif args.command == 'export':
+            await app._handle_export_command(args)
+        elif args.command == 'ai-status':
+            await app._handle_ai_status_command(args)
         elif args.command == 'interactive':
             # Interactive mode
             while True:
