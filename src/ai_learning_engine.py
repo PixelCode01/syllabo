@@ -517,50 +517,6 @@ class AILearningEngine:
         completion_date = datetime.now() + timedelta(days=days)
         return completion_date.isoformat()
     
-    async def get_next_learning_activity(self, user_id: str, path_id: str) -> Dict[str, Any]:
-        """Get the next recommended learning activity"""
-        try:
-            path = self.learning_paths.get(path_id)
-            profile = self.learning_profiles.get(user_id)
-            
-            if not path or not profile:
-                raise ValueError("Path or profile not found")
-            
-            if path.current_position >= len(path.concepts):
-                return {"status": "completed", "message": "Learning path completed!"}
-            
-            current_concept = path.concepts[path.current_position]
-            
-            # Check if prerequisites are met
-            if not self._prerequisites_met(current_concept, user_id):
-                return {
-                    "status": "blocked",
-                    "message": "Prerequisites not met",
-                    "missing_prerequisites": self._get_missing_prerequisites(current_concept, user_id)
-                }
-            
-            # Get performance metrics for adaptive questioning
-            metrics_key = f"{user_id}_{current_concept.concept_id}"
-            metrics = self.performance_metrics.get(metrics_key)
-            
-            # Determine activity type based on learning style and progress
-            activity = await self._select_optimal_activity(current_concept, profile, metrics)
-            
-            return {
-                "status": "ready",
-                "concept": asdict(current_concept),
-                "activity": activity,
-                "progress": {
-                    "current": path.current_position + 1,
-                    "total": len(path.concepts),
-                    "percentage": ((path.current_position + 1) / len(path.concepts)) * 100
-                }
-            }
-            
-        except Exception as e:
-            self.logger.error(f"Error getting next activity: {e}")
-            raise
-    
     def _prerequisites_met(self, concept: ConceptNode, user_id: str) -> bool:
         """Check if all prerequisites for a concept are met"""
         for prereq_id in concept.prerequisites:
@@ -910,7 +866,3 @@ class AILearningEngine:
             "mastery_threshold": concept.mastery_threshold
         }
     
-    async def _get_next_learning_activity_async(self, user_id: str, path_id: str) -> Dict[str, Any]:
-        """Internal async method for getting next learning activity"""
-        # This is the original async implementation
-        return await self.get_next_learning_activity(user_id, path_id)
