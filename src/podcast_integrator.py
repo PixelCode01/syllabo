@@ -135,14 +135,6 @@ class PodcastIntegrator:
                     'read_time': '15 min'
                 },
                 {
-                    'title': 'Advanced Python Features You Should Know',
-                    'source': 'Towards Data Science',
-                    'url': 'https://towardsdatascience.com/advanced-python-features',
-                    'description': 'Deep dive into advanced Python concepts including decorators, context managers, and metaclasses.',
-                    'difficulty': 'Advanced',
-                    'read_time': '20 min'
-                },
-                {
                     'title': 'Python for Data Analysis',
                     'source': 'O\'Reilly Media',
                     'url': 'https://www.oreilly.com/library/view/python-for-data/9781491957653/',
@@ -152,14 +144,6 @@ class PodcastIntegrator:
                 }
             ],
             'data science': [
-                {
-                    'title': 'Introduction to Data Science with Python',
-                    'source': 'Towards Data Science',
-                    'url': 'https://towardsdatascience.com/intro-to-data-science-with-python',
-                    'description': 'Complete beginner guide to data science using Python, pandas, and visualization libraries.',
-                    'difficulty': 'Beginner',
-                    'read_time': '25 min'
-                },
                 {
                     'title': 'Data Science Methodology and Best Practices',
                     'source': 'Harvard Business Review',
@@ -241,22 +225,6 @@ class PodcastIntegrator:
             ],
             'machine learning': [
                 {
-                    'title': 'Introduction to Machine Learning',
-                    'source': 'Towards Data Science',
-                    'url': 'https://towardsdatascience.com/machine-learning-basics',
-                    'description': 'Comprehensive introduction to ML concepts, algorithms, and practical applications.',
-                    'difficulty': 'Beginner',
-                    'read_time': '22 min'
-                },
-                {
-                    'title': 'Machine Learning Algorithms Explained',
-                    'source': 'MIT Technology Review',
-                    'url': 'https://www.technologyreview.com/2017/04/11/5113/machine-learning-explained/',
-                    'description': 'Clear explanations of popular ML algorithms and when to use them.',
-                    'difficulty': 'Intermediate',
-                    'read_time': '28 min'
-                },
-                {
                     'title': 'Scikit-learn User Guide',
                     'source': 'Scikit-learn Documentation',
                     'url': 'https://scikit-learn.org/stable/user_guide.html',
@@ -266,14 +234,6 @@ class PodcastIntegrator:
                 }
             ],
             'statistical analysis': [
-                {
-                    'title': 'Statistics for Data Science',
-                    'source': 'Towards Data Science',
-                    'url': 'https://towardsdatascience.com/statistics-for-data-science',
-                    'description': 'Essential statistical concepts for data science including hypothesis testing and distributions.',
-                    'difficulty': 'Intermediate',
-                    'read_time': '35 min'
-                },
                 {
                     'title': 'Statistical Analysis with Python',
                     'source': 'Real Python',
