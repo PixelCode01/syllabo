@@ -1,0 +1,83 @@
+"""Pull topics out of a syllabus by its structure, without any AI.
+
+Handles the common layouts:
+  Unit 1: Title / Week 2 - Title / Module 3. Title / Chapter 4 Title   -> topics
+  - bullet / * bullet / 1. numbered / 1) numbered                       -> subtopics
+  Title: a, b, c (a single line)                                         -> topics a, b, c
+A plain line followed by bullets is treated as a heading too.
+"""
+import re
+from typing import Dict, List
+
+HEADING_RE = re.compile(
+    r"^\s*(?:unit|week|module|chapter|part|section|topic|lecture|lesson)\s*[-#]?\s*[\dIVXivx]+\s*[:.)\-–—]?\s*(.*)$",
+    re.IGNORECASE,
+)
+BULLET_RE = re.compile(r"^\s*(?:[-*•▪◦]|\d+[.)]|[a-z][.)])\s+(.*)$")
+SKIP_RE = re.compile(r"^(course|syllabus|subject|semester|credits?|instructor|prerequisites?|grading|assessment|textbooks?|references?)\b", re.IGNORECASE)
+MAX_TOPICS = 12
+SKIPPED = {"subtopics": []}  # swallows bullets under a skipped label
+
+
+def _clean(text: str) -> str:
+    text = re.sub(r"\s+", " ", text).strip(" \t:-–—.;,")
+    return text[:1].upper() + text[1:] if text else text
+
+
+def _split_list(text: str) -> List[str]:
+    parts = re.split(r",|;|\band\b(?=[^,]*$)", text)
+    return [p for p in (_clean(x) for x in parts) if len(p) > 2]
+
+
+def extract_outline(text: str) -> List[Dict]:
+    lines = [line.rstrip() for line in text.splitlines() if line.strip()]
+    topics: List[Dict] = []
+    current = None
+
+    def add(name: str) -> Dict:
+        entry = {"name": name, "subtopics": [], "description": ""}
+        topics.append(entry)
+        return entry
+
+    for i, line in enumerate(lines):
+        heading = HEADING_RE.match(line)
+        bullet = BULLET_RE.match(line)
+        if heading and _clean(heading.group(1)):
+            current = add(_clean(heading.group(1)))
+        elif bullet:
+            item = _clean(bullet.group(1))
+            if not item:
+                continue
+            if current is None:
+                add(item)
+            elif current is not SKIPPED:
+                current["subtopics"].append(item)
+        else:
+            next_is_bullet = i + 1 < len(lines) and BULLET_RE.match(lines[i + 1])
+            if ":" in line and not next_is_bullet:
+                title, rest = line.split(":", 1)
+                items = _split_list(rest)
+                if len(items) >= 2:
+                    for item in items:
+                        add(item)
+                    current = None
+                    continue
+            if next_is_bullet:
+                # Bullets under "Prerequisites:", "Textbooks:" etc. aren't topics.
+                current = SKIPPED if SKIP_RE.match(line.strip()) else add(_clean(line.split(":", 1)[0]))
+
+    # A course title followed only by bullets: the bullets are the topics.
+    if (len(topics) == 1 and len(topics[0]["subtopics"]) >= 2 and not HEADING_RE.match(lines[0])
+            and topics[0]["name"] == _clean(lines[0].split(":", 1)[0])):
+        topics = [{"name": s, "subtopics": [], "description": ""} for s in topics[0]["subtopics"]]
+
+    for topic in topics:
+        topic["subtopics"] = topic["subtopics"][:6]
+        if topic["subtopics"]:
+            topic["description"] = ", ".join(topic["subtopics"])
+    seen, unique = set(), []
+    for topic in topics:
+        if topic["name"].lower() not in seen:
+            seen.add(topic["name"].lower())
+            unique.append(topic)
+    return unique[:MAX_TOPICS]

@@ -1,5 +1,6 @@
 import re
 import PyPDF2
+from .outline_parser import extract_outline
 from typing import List, Dict
 
 class SyllabusParser:
@@ -23,28 +24,16 @@ class SyllabusParser:
     
     async def extract_topics(self, syllabus_text: str, ai_client) -> List[Dict]:
         """Extract topics using advanced text analysis with AI enhancement"""
-        # Use advanced text analysis as primary method for better accuracy
-        text_topics = self._advanced_text_extraction(syllabus_text)
-        
-        # Also try the AI client's improved context analysis
-        try:
-            ai_context_result = ai_client._extract_topics_from_text(syllabus_text)
-            import json
-            ai_context_topics = json.loads(ai_context_result)
-            if ai_context_topics and len(ai_context_topics) > 0:
-                # Merge AI context topics with text topics, prioritizing AI context
-                merged_topics = ai_context_topics.copy()
-                existing_names = {t['name'].lower() for t in ai_context_topics}
-                
-                # Add unique text-based topics
-                for text_topic in text_topics:
-                    if text_topic['name'].lower() not in existing_names:
-                        merged_topics.append(text_topic)
-                
-                text_topics = merged_topics[:8]  # Limit to 8 topics
-        except Exception as e:
-            print(f"AI context analysis failed: {e}")
-        
+        # The syllabus's own structure (units, weeks, bullets, comma lists) is
+        # the most reliable source. The keyword heuristics used before invented
+        # topics like "Machine Learning" for a DBMS syllabus.
+        outline = extract_outline(syllabus_text)
+        text_topics = outline or self._advanced_text_extraction(syllabus_text)
+
+        # Without a Gemini key there's no model to improve on the outline.
+        if not getattr(ai_client, 'use_gemini', False):
+            return text_topics if text_topics else self._create_fallback_topics(syllabus_text)
+
         # Always try AI enhancement for better accuracy
         try:
             # Enhanced AI prompt for better topic extraction with fallback handling
