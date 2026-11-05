@@ -512,12 +512,12 @@ class SyllaboMain:
     
     async def _take_quiz(self, quiz_data):
         """Take an interactive quiz"""
-        self.console.print(f"\n[bold bright_green]Quiz: {quiz_data.get('title', 'Topic Quiz')}[/bold bright_green]")
-        
         questions = quiz_data.get('questions', [])
         if not questions:
-            self.console.print("[yellow]No questions available[/yellow]")
+            self.console.print(f"[yellow]{quiz_data.get('error') or 'No questions available.'}[/yellow]")
             return
+
+        self.console.print(f"\n[bold bright_green]{quiz_data.get('title', 'Quiz')}[/bold bright_green]")
         
         score = 0
         total = len(questions)
@@ -2443,7 +2443,7 @@ For detailed help on any command, use:
     
     async def _take_persistent_quiz(self, quiz_data: Dict):
         """Take a persistent quiz and save results"""
-        self.console.print(f"\n[bold bright_green]Quiz: {quiz_data.get('title', 'Unknown Quiz')}[/bold bright_green]")
+        self.console.print(f"\n[bold bright_green]{quiz_data.get('title', 'Quiz')}[/bold bright_green]")
         self.console.print(f"Questions: {quiz_data.get('total_questions', 0)}")
         self.console.print(f"Estimated time: {quiz_data.get('estimated_time', 0)} minutes")
         
