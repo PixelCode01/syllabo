@@ -38,7 +38,7 @@ folder.
 
 ## Releasing
 
-Push a version tag:
+Edit `.github/release-notes.md`, then push a version tag:
 
 ```bash
 git tag v1.4.0
