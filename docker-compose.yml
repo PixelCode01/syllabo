@@ -1,42 +1,31 @@
-version: '3.8'
+# Run the CLI in a container. Data, logs and exports are kept in ./data,
+# ./logs and ./exports on the host. Put GEMINI_API_KEY in .env if you have one.
+#
+#   docker compose run --rm syllabo                                   # interactive menu
+#   docker compose run --rm syllabo python main.py search --topic "graphs"
+#   docker compose run --rm syllabo-dev                               # shell with the repo mounted
 
 services:
   syllabo:
     build: .
-    container_name: syllabo-app
+    env_file:
+      - path: .env
+        required: false
     volumes:
       - ./data:/app/data
       - ./logs:/app/logs
-      - ./.env:/app/.env:ro
-    environment:
-      - PYTHONPATH=/app/src
+      - ./exports:/app/exports
     stdin_open: true
     tty: true
-    restart: unless-stopped
-    networks:
-      - syllabo-network
-    profiles:
-      - app
 
-  # Development service for running specific commands
   syllabo-dev:
     build: .
-    container_name: syllabo-dev
+    profiles: [dev]
+    env_file:
+      - path: .env
+        required: false
     volumes:
-      - ./data:/app/data
-      - ./logs:/app/logs
-      - ./.env:/app/.env:ro
       - .:/app
-    environment:
-      - PYTHONPATH=/app/src
     stdin_open: true
     tty: true
-    networks:
-      - syllabo-network
-    profiles:
-      - dev
     command: /bin/bash
-
-networks:
-  syllabo-network:
-    driver: bridge

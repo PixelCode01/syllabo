@@ -16,12 +16,12 @@ App data (SQLite database, spaced repetition state, quiz history) lives in
 
 ```bash
 cp .env.example .env
-docker compose --profile app run --rm syllabo          # interactive menu
-docker compose --profile app run --rm syllabo python main.py search --topic "graphs"
-docker compose --profile dev run --rm syllabo-dev      # shell with the repo mounted
+docker compose run --rm syllabo                       # interactive menu
+docker compose run --rm syllabo python main.py search --topic "graphs"
+docker compose run --rm syllabo-dev                   # shell with the repo mounted
 ```
 
-`data/` and `logs/` are mounted from the host so progress survives rebuilds.
+`data/`, `logs/` and `exports/` are mounted from the host so progress and exports survive rebuilds. `.env` is optional.
 
 ## Building a standalone binary
 
