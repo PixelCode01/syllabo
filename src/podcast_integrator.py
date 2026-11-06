@@ -1,6 +1,7 @@
 from typing import Dict, List, Optional
 from src.cli.input_handler import CLIInputHandler
 import xml.etree.ElementTree as ET
+from urllib.parse import quote_plus
 
 import requests
 
@@ -291,46 +292,29 @@ class PodcastIntegrator:
         # Convert to required format
         for article_data in matched_articles[:max_results]:
             articles.append({
-                'type': 'article',
+                'type': article_data.get('type', 'article'),
                 'title': article_data['title'],
                 'description': article_data['description'],
                 'url': article_data['url'],
                 'source': article_data['source'],
                 'difficulty': article_data['difficulty'],
-                'estimated_read_time': article_data['read_time']
+                'estimated_read_time': article_data.get('read_time', '')
             })
         
         return articles
     
     def _generate_topic_articles(self, topic: str) -> List[Dict]:
-        """Generate topic-specific articles when no pattern matches"""
-        return [
-            {
-                'title': f'Complete Guide to {topic.title()}',
-                'source': 'Educational Hub',
-                'url': f'https://www.google.com/search?q={topic.replace(" ", "+")}+complete+guide',
-                'description': f'Comprehensive tutorial covering {topic} fundamentals, concepts, and practical applications.',
-                'difficulty': 'Beginner',
-                'read_time': '25 min'
-            },
-            {
-                'title': f'{topic.title()} Best Practices and Tips',
-                'source': 'Developer Resources',
-                'url': f'https://www.google.com/search?q={topic.replace(" ", "+")}+best+practices',
-                'description': f'Industry best practices, tips, and common patterns for {topic}.',
-                'difficulty': 'Intermediate',
-                'read_time': '18 min'
-            },
-            {
-                'title': f'Advanced {topic.title()} Techniques',
-                'source': 'Tech Articles',
-                'url': f'https://www.google.com/search?q={topic.replace(" ", "+")}+advanced+techniques',
-                'description': f'Advanced techniques and optimization strategies for {topic}.',
-                'difficulty': 'Advanced',
-                'read_time': '30 min'
-            }
-        ]
-    
+        """No curated articles for this topic: offer a web search instead of
+        made-up articles from made-up sources."""
+        return [{
+            'title': f'Search the web for "{topic}" tutorials',
+            'source': 'Web search',
+            'url': f"https://www.google.com/search?q={quote_plus(topic + ' tutorial')}",
+            'description': f'There are no hand-picked articles for {topic} yet.',
+            'difficulty': 'all',
+            'type': 'search',
+        }]
+
     def ask_user_preference(self) -> Dict:
         """Ask user about their content preferences"""
         handler = CLIInputHandler()

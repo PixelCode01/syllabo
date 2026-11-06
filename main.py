@@ -2452,7 +2452,7 @@ For detailed help on any command, use:
         
         questions = quiz_data.get('questions', [])
         if not questions:
-            self.console.print("[yellow]No questions available[/yellow]")
+            self.console.print(f"[yellow]{quiz_data.get('error') or 'No questions available.'}[/yellow]")
             return
         
         score = 0

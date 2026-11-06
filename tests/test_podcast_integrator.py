@@ -90,3 +90,14 @@ def test_platform_fallbacks_are_search_links_not_unrelated_courses():
     assert 'Python' in p._get_coursera_courses_from_database('python basics', 3)[0]['title']
     khan = asyncio.run(p.search_khan_academy('linear algebra'))
     assert khan[0]['type'] == 'search' and 'rating' not in khan[0]
+
+
+def test_unknown_topic_articles_are_a_search_link():
+    articles = PodcastIntegrator()._search_educational_articles('quantum chemistry', 3)
+    assert len(articles) == 1
+    assert articles[0]['type'] == 'search' and 'google.com/search' in articles[0]['url']
+
+
+def test_resource_fallback_has_no_invented_items():
+    from src.resource_finder import ResourceFinder
+    assert ResourceFinder.__dict__['_generate_fallback_resources'](None, 'x', 'all') == {'books': [], 'courses': [], 'resources': []}

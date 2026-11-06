@@ -13,6 +13,9 @@ from pathlib import Path
 from .logger import SyllaboLogger
 from .ai_client import AIClient
 
+from .cloze import make_cloze_questions
+
+
 class PersistentQuizManager:
     """Enhanced quiz manager with persistent storage and resource-based generation"""
     
@@ -299,11 +302,11 @@ Make sure questions test understanding of the actual content from the resources 
                 return quiz_data
             else:
                 # Fallback: create basic quiz structure
-                return self._create_fallback_quiz(topic, num_questions)
+                return self._create_fallback_quiz(topic, num_questions, resource_content)
                 
         except Exception as e:
             self.logger.error(f"Error generating resource-based quiz: {e}")
-            return self._create_fallback_quiz(topic, num_questions)
+            return self._create_fallback_quiz(topic, num_questions, resource_content)
     
     async def _generate_video_based_quiz(self, video_title: str, video_content: str, 
                                        num_questions: int) -> Dict:
@@ -339,11 +342,11 @@ Format as JSON:
             if json_match:
                 return json.loads(json_match.group())
             else:
-                return self._create_fallback_video_quiz(video_title, num_questions)
+                return self._create_fallback_video_quiz(video_title, num_questions, video_content)
                 
         except Exception as e:
             self.logger.error(f"Error generating video-based quiz: {e}")
-            return self._create_fallback_video_quiz(video_title, num_questions)
+            return self._create_fallback_video_quiz(video_title, num_questions, video_content)
     
     def _extract_resource_content(self, resources: Dict) -> str:
         """Extract relevant content from resources for quiz generation"""
@@ -399,43 +402,25 @@ Format as JSON:
         
         return summary
     
-    def _create_fallback_quiz(self, topic: str, num_questions: int) -> Dict:
-        """Create a basic fallback quiz when AI generation fails"""
-        questions = []
-        
-        for i in range(min(num_questions, 5)):  # Max 5 fallback questions
-            questions.append({
-                'question': f'What is an important concept to understand about {topic}?',
-                'type': 'short_answer',
-                'correct_answer': f'Key concepts related to {topic}',
-                'explanation': f'This tests basic understanding of {topic}',
-                'difficulty': 'medium'
-            })
-        
+    def _create_fallback_quiz(self, topic: str, num_questions: int, content: str = "") -> Dict:
+        """Fill-in-the-blank questions from the material when the model can't be used.
+
+        This used to repeat "What is an important concept to understand about
+        {topic}?" with no real answer.
+        """
+        questions = make_cloze_questions(content, num_questions)
         return {
-            'title': f'{topic} - Basic Quiz',
-            'description': f'Basic quiz covering {topic} fundamentals',
-            'questions': questions
+            'title': f'{topic} - Quiz',
+            'description': f'Fill-in-the-blank questions from your saved material on {topic}',
+            'questions': questions,
+            **({} if questions else {'error': 'Not enough saved material to build questions from. Set a Gemini key for AI-written quizzes.'}),
         }
-    
-    def _create_fallback_video_quiz(self, video_title: str, num_questions: int) -> Dict:
-        """Create fallback quiz for video content"""
-        questions = []
-        
-        for i in range(min(num_questions, 3)):
-            questions.append({
-                'question': f'What was covered in the video "{video_title}"?',
-                'type': 'short_answer',
-                'correct_answer': 'Main concepts from the video',
-                'explanation': 'This tests understanding of the video content'
-            })
-        
-        return {
-            'title': f'Quiz: {video_title}',
-            'description': 'Test your understanding of this video',
-            'questions': questions
-        }
-    
+
+    def _create_fallback_video_quiz(self, video_title: str, num_questions: int, content: str = "") -> Dict:
+        quiz = self._create_fallback_quiz(video_title, num_questions, content)
+        quiz['title'] = f'Quiz: {video_title}'
+        return quiz
+
     def _save_detailed_results(self, quiz_id: str, attempt: Dict):
         """Save detailed quiz results for analysis"""
         results_file = self.results_dir / f"{quiz_id}_results.json"
