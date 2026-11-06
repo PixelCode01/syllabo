@@ -1,182 +1,58 @@
 name: Build and Release
 
+# Builds the executables on every v* tag and publishes them as a release.
+# Run it by hand (Actions > Build and Release > Run workflow) to only build.
 on:
   push:
     tags:
       - 'v*'
   workflow_dispatch:
-    inputs:
-      create_release:
-        description: 'Create GitHub release'
-        required: true
-        default: 'true'
-        type: boolean
 
 jobs:
-  build-windows:
-    runs-on: windows-latest
-    
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v5
-      
-    - name: Set up Python
-      uses: actions/setup-python@v6
-      with:
-        python-version: '3.11'
-        cache: pip
-        
-    - name: Install dependencies and build
-      run: |
-        python -m pip install --upgrade pip
-        python build-windows.py
-        
-    - name: Test executable
-      run: |
-        if (Test-Path "dist\syllabo.exe") {
-          dist\syllabo.exe --help
-          Write-Host "✓ Windows executable test passed"
-        } else {
-          Write-Host "✗ Windows executable not found"
-          exit 1
-        }
-        
-    - name: Upload Windows artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: syllabo-windows
-        path: release/*.zip
-        
-  build-linux:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Build
+        run: |
+          python -m pip install -r requirements.txt pyinstaller
+          python scripts/build_exe.py
+      - name: Smoke test
+        shell: bash
+        env:
+          SYLLABO_SKIP_SETUP: '1'
+        run: |
+          exe=dist/syllabo; [ -f dist/syllabo.exe ] && exe=dist/syllabo.exe
+          "$exe" --help > /dev/null
+          "$exe" analyze --text "Unit 1: Paging" < /dev/null | grep -q Paging
+          echo "ok"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: syllabo-${{ matrix.os }}
+          path: release/*.zip
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
-    
+    permissions:
+      contents: write
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v5
-      
-    - name: Set up Python
-      uses: actions/setup-python@v6
-      with:
-        python-version: '3.11'
-        cache: pip
-        
-    - name: Install dependencies and build
-      run: |
-        python -m pip install --upgrade pip
-        python build-linux.py
-        
-    - name: Test executable
-      run: |
-        if [ -f "dist/syllabo" ]; then
-          ./dist/syllabo --help
-          echo "✓ Linux executable test passed"
-        else
-          echo "✗ Linux executable not found"
-          exit 1
-        fi
-        
-    - name: Upload Linux artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: syllabo-linux
-        path: release/*.tar.gz
-        
-  build-macos:
-    runs-on: macos-latest
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v5
-      
-    - name: Set up Python
-      uses: actions/setup-python@v6
-      with:
-        python-version: '3.11'
-        cache: pip
-        
-    - name: Install dependencies and build
-      run: |
-        python -m pip install --upgrade pip
-        # Use Linux build script for macOS (similar process)
-        python build-linux.py
-        
-    - name: Test executable
-      run: |
-        if [ -f "dist/syllabo" ]; then
-          ./dist/syllabo --help
-          echo "✓ macOS executable test passed"
-        else
-          echo "✗ macOS executable not found"
-          exit 1
-        fi
-        
-    - name: Upload macOS artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: syllabo-macos
-        path: release/*.tar.gz
-        
-  create-release:
-    needs: [build-windows, build-linux, build-macos]
-    runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && github.event.inputs.create_release == 'true')
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v5
-      
-    - name: Get version
-      id: version
-      run: |
-        if [[ $GITHUB_REF == refs/tags/* ]]; then
-          VERSION=${GITHUB_REF#refs/tags/}
-        else
-          VERSION=$(python -c "
-          import re
-          with open('src/version.py', 'r') as f:
-              content = f.read()
-              match = re.search(r'VERSION\s*=\s*[\"\\']([^\"\\']*)[\"\\'']', content)
-              print('v' + match.group(1) if match else 'v1.0.0')
-          " 2>/dev/null || echo "v1.0.0")
-        fi
-        echo "version=$VERSION" >> $GITHUB_OUTPUT
-        echo "Version: $VERSION"
-        
-    - name: Download all artifacts
-      uses: actions/download-artifact@v4
-      
-    - name: Prepare release files
-      run: |
-        # List downloaded artifacts
-        ls -la
-        
-        # Move and rename files for release
-        if [ -f syllabo-windows/*.zip ]; then
-          mv syllabo-windows/*.zip syllabo-${{ steps.version.outputs.version }}-Windows.zip
-        fi
-        
-        if [ -f syllabo-linux/*.tar.gz ]; then
-          mv syllabo-linux/*.tar.gz syllabo-${{ steps.version.outputs.version }}-Linux.tar.gz
-        fi
-        
-        if [ -f syllabo-macos/*.tar.gz ]; then
-          mv syllabo-macos/*.tar.gz syllabo-${{ steps.version.outputs.version }}-macOS.tar.gz
-        fi
-        
-        # List final files
-        ls -la *.zip *.tar.gz 2>/dev/null || echo "No release files found"
-        
-    - name: Create GitHub Release
-      uses: softprops/action-gh-release@v2
-      with:
-        tag_name: ${{ steps.version.outputs.version }}
-        name: Syllabo ${{ steps.version.outputs.version }}
-        generate_release_notes: true
-        draft: false
-        prerelease: false
-        files: |
-          syllabo-${{ steps.version.outputs.version }}-Windows.zip
-          syllabo-${{ steps.version.outputs.version }}-Linux.tar.gz
-          syllabo-${{ steps.version.outputs.version }}-macOS.tar.gz
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Checksums
+        run: cd release && sha256sum *.zip > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release/*
+          generate_release_notes: true
