@@ -19,8 +19,9 @@ spaced repetition.
   Videos are scored on how well the title, description and transcript match
   the topic, along with engagement and comment sentiment.
 - **Quizzes** – multiple choice / true-false / short answer generated from a
-  topic, a syllabus, or pasted notes. Results are saved so it can focus on weak
-  topics next time.
+  topic, a syllabus, or pasted notes. Without a Gemini key it builds
+  fill-in-the-blank questions from the notes you give it. Results are saved so
+  it can focus on weak topics next time.
 - **Spaced repetition** – Leitner-style intervals (1, 3, 5, 11, 25, 44, 88
   days). Getting a review right moves the topic up one box, getting it wrong
   moves it down one.
@@ -61,7 +62,8 @@ Everything in the menu is also a subcommand:
 python main.py analyze --file syllabus.pdf --search-videos --add-to-review
 python main.py analyze --text "Linear algebra: vectors, matrices, eigenvalues"
 python main.py search --topic "dynamic programming" --max-videos 5
-python main.py quiz --topic "Operating Systems" --num-questions 10
+python main.py quiz --topic "Operating Systems" --num-questions 10    # needs a Gemini key
+python main.py quiz --content-file os_notes.txt --num-questions 5    # works offline
 python main.py review due
 python main.py review mark --topic "Graphs" --success
 python main.py session start --topic "Recursion" --duration 25
