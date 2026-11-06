@@ -13,6 +13,8 @@ from .ai_client import AIClient
 from .database import SyllaboDatabase
 from .logger import SyllaboLogger
 
+from .cloze import make_cloze_questions
+
 @dataclass
 class QuizQuestion:
     """Enhanced quiz question with adaptive features"""
@@ -312,11 +314,11 @@ class AdaptiveQuizEngine:
                 
             except json.JSONDecodeError:
                 self.logger.error("Failed to parse AI response for questions")
-                return self._generate_fallback_questions(concept_name, len(difficulties))
+                return self._generate_fallback_questions(concept_name, len(difficulties), content)
                 
         except Exception as e:
             self.logger.error(f"Error generating questions with AI: {e}")
-            return self._generate_fallback_questions(concept_name, len(difficulties))
+            return self._generate_fallback_questions(concept_name, len(difficulties), content)
     
     def _extract_json_from_response(self, response: str) -> str:
         """Extract JSON from AI response that may contain thinking tags or markdown"""
@@ -358,28 +360,31 @@ class AdaptiveQuizEngine:
         
         return response.strip()
 
-    def _generate_fallback_questions(self, concept_name: str, count: int) -> List[QuizQuestion]:
-        """Generate fallback questions when AI fails"""
-        questions = []
-        for i in range(count):
-            question = QuizQuestion(
-                question_id=f"fallback_{datetime.now().timestamp()}_{i}",
-                question_text=f"What is an important aspect of {concept_name}?",
-                question_type="short_answer",
-                options=[],
-                correct_answer=f"Key concepts related to {concept_name}",
-                explanation=f"This question tests understanding of {concept_name}",
-                difficulty_level=0.5,
+    def _generate_fallback_questions(self, concept_name: str, count: int, content: str = "") -> List[QuizQuestion]:
+        """Fill-in-the-blank questions from the content when the model can't be used.
+
+        Used to be the same "What is an important aspect of X?" question with
+        no real answer, repeated `count` times.
+        """
+        now = datetime.now()
+        return [
+            QuizQuestion(
+                question_id=f"cloze_{now.timestamp()}_{i}",
+                question_text=q["question"],
+                question_type="multiple_choice",
+                options=q["options"],
+                correct_answer=q["correct_answer"],
+                explanation=q["explanation"],
+                difficulty_level=0.4,
                 concept_tags=[concept_name],
-                cognitive_level="understand",
-                estimated_time=60,
-                hint=f"Think about the main principles of {concept_name}",
-                created_at=datetime.now().isoformat()
+                cognitive_level="remember",
+                estimated_time=45,
+                hint=None,
+                created_at=now.isoformat(),
             )
-            questions.append(question)
-        
-        return questions
-    
+            for i, q in enumerate(make_cloze_questions(content, count))
+        ]
+
     async def start_adaptive_quiz_session(self, user_id: str, concept_id: str, 
                                         concept_name: str, content: str = "") -> str:
         """Start a new adaptive quiz session"""
@@ -392,7 +397,7 @@ class AdaptiveQuizEngine:
             )
             
             if not questions:
-                raise ValueError("Failed to generate questions")
+                raise ValueError("Couldn't build questions: add study material for this concept or set a Gemini key")
             
             # Create session
             session = QuizSession(
