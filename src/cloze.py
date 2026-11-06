@@ -71,3 +71,26 @@ def make_cloze_questions(content: str, num_questions: int = 5, seed: Optional[in
         if len(questions) >= num_questions:
             break
     return questions
+
+
+def key_sentences(content: str, count: int = 5) -> List[str]:
+    """The sentences that share the most terms with the rest of the text, in their original order.
+
+    A plain extractive summary, used for notes when no model is available.
+    """
+    sentences = _sentences(content)
+    if not sentences:
+        return []
+    freq: Dict[str, int] = {}
+    tokens = []
+    for sentence in sentences:
+        words = [w.lower() for w in WORD_RE.findall(sentence) if w.lower() not in STOPWORDS]
+        tokens.append(words)
+        for w in set(words):
+            freq[w] = freq.get(w, 0) + 1
+    scores = [
+        (sum(freq[w] for w in set(words)) / (len(words) ** 0.5 or 1), i)
+        for i, words in enumerate(tokens) if words
+    ]
+    best = sorted(sorted(scores, reverse=True)[:count], key=lambda pair: pair[1])
+    return [sentences[i] for _, i in best]
