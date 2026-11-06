@@ -1,3 +1,4 @@
+from urllib.parse import quote_plus
 from typing import Dict, List, Optional
 import requests
 from bs4 import BeautifulSoup
@@ -137,37 +138,35 @@ class PlatformIntegrator:
             if key in topic_lower or any(word in topic_lower for word in key.split()):
                 matched_courses.extend(courses)
         
-        # If no specific match, return general programming courses
+        # No curated course for this topic: point to Coursera's search rather
+        # than unrelated Python courses.
         if not matched_courses:
-            matched_courses = coursera_courses.get('python', [])
+            matched_courses = [{
+                'platform': 'Coursera',
+                'title': f'Search Coursera for "{topic}"',
+                'provider': 'Coursera',
+                'type': 'search',
+                'url': f"https://www.coursera.org/search?query={quote_plus(topic)}",
+                'free': False,
+            }]
         
         return matched_courses[:max_results]
 
     async def search_khan_academy(self, topic: str, max_results: int = 5) -> List[Dict]:
-        """Search Khan Academy content"""
-        try:
-            # Khan Academy has a search API
-            api_url = f"https://www.khanacademy.org/api/internal/graphql/searchContent"
-            
-            # This is a simplified version - actual implementation would need proper API calls
-            courses = [
-                {
-                    'platform': 'Khan Academy',
-                    'title': f"{topic} - Khan Academy Course",
-                    'provider': 'Khan Academy',
-                    'rating': '4.8/5',
-                    'type': 'course',
-                    'url': f"https://www.khanacademy.org/search?page_search_query={topic.replace(' ', '%20')}",
-                    'free': True
-                }
-            ]
-            
-            return courses
-            
-        except Exception as e:
-            self.logger.error(f"Failed to search Khan Academy: {e}")
-            return []
-    
+        """Link to Khan Academy's search for the topic.
+
+        Khan Academy has no public search API, so this is a search link rather
+        than specific courses (it used to look like a course with a made-up rating).
+        """
+        return [{
+            'platform': 'Khan Academy',
+            'title': f'Search Khan Academy for "{topic}"',
+            'provider': 'Khan Academy',
+            'type': 'search',
+            'url': f"https://www.khanacademy.org/search?page_search_query={quote_plus(topic)}",
+            'free': True,
+        }]
+
     async def search_edx(self, topic: str, max_results: int = 5) -> List[Dict]:
         """Search edX courses"""
         try:
