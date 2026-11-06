@@ -52,10 +52,10 @@ python main.py</code></pre>
 
   <p>Or straight from the command line:</p>
 <pre><code>python main.py analyze --file syllabus.pdf --search-videos --add-to-review
-python main.py quiz --topic "Operating Systems" --num-questions 10
+python main.py quiz --content-file os_notes.txt --num-questions 5
 python main.py review due</code></pre>
 
-  <p>No API keys are needed. Adding a free Gemini key improves topic extraction and quiz quality.
+  <p>No API keys are needed: without one, topics come from the syllabus layout and quizzes are fill-in-the-blank questions from your notes. A free Gemini key adds AI-written quizzes and better topic extraction.
      See the <a href="https://github.com/PixelCode01/syllabo#readme">README</a> and
      <a href="https://github.com/PixelCode01/syllabo/blob/main/docs/SETUP.md">setup notes</a>.</p>
 
