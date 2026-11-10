@@ -1162,12 +1162,74 @@ class SyllaboMain:
         await self._interactive_progress()
     
     async def _handle_session_command(self, args):
-        """Handle session command from CLI"""
-        await self._interactive_session()
+        """Handle `session start|break|end|stats`; without an action, open the menu."""
+        manager = self.study_session_manager
+        action = getattr(args, 'action', None)
+        if action == 'start':
+            current = manager.current_session
+            if current:
+                self.console.print(f"[yellow]A session on '{current.topic}' is already running. End it first with: python main.py session end[/yellow]")
+                return
+            session = manager.start_study_session(args.topic, args.duration)
+            self.console.print(f"[bright_green]Started a {session.planned_duration}-minute session on '{session.topic}'.[/bright_green]")
+        elif action == 'break':
+            if manager.take_break(args.break_type):
+                minutes = manager.short_break if args.break_type == 'short' else manager.long_break
+                self.console.print(f"[bright_green]Take a {minutes}-minute break.[/bright_green]")
+            else:
+                self.console.print("[yellow]No session is running.[/yellow]")
+        elif action == 'end':
+            summary = manager.end_session(notes=args.notes or "")
+            if "error" in summary:
+                self.console.print("[yellow]No session is running.[/yellow]")
+                return
+            self.console.print(
+                f"[bright_green]Session on '{summary['topic']}' ended after {summary['duration']} min "
+                f"({summary['breaks_taken']} breaks, focus {summary['focus_score']:.0%}).[/bright_green]")
+        elif action == 'stats':
+            current = manager.get_session_stats().get("current_session")
+            if not current:
+                self.console.print("[yellow]No session is running.[/yellow]")
+                return
+            self.console.print(
+                f"'{current['topic']}': {current['elapsed_minutes']} of {current['planned_duration']} min, "
+                f"{current['breaks_taken']} breaks")
+        else:
+            await self._interactive_session()
     
     async def _handle_bookmarks_command(self, args):
-        """Handle bookmarks command from CLI"""
-        await self._interactive_bookmarks()
+        """Handle `bookmarks add|list|search|export`; without an action, open the menu."""
+        manager = self.bookmark_manager
+        action = getattr(args, 'action', None)
+        if action == 'add':
+            bookmark_id = manager.add_bookmark(args.video_id, args.video_title, args.timestamp, args.note,
+                                               args.topic, args.tags or [], args.importance or 3)
+            self.console.print(f"[bright_green]Bookmark saved ({bookmark_id}).[/bright_green]")
+        elif action in ('list', 'search'):
+            if action == 'search':
+                bookmarks = manager.search_bookmarks(args.query)
+            elif args.topic:
+                bookmarks = manager.get_bookmarks_by_topic(args.topic)
+            else:
+                bookmarks = manager.get_all_bookmarks()
+            if not bookmarks:
+                self.console.print("[yellow]No bookmarks found.[/yellow]")
+                return
+            table = Table(title=f"{len(bookmarks)} bookmark(s)", header_style="bold bright_cyan")
+            table.add_column("Video")
+            table.add_column("At")
+            table.add_column("Note")
+            table.add_column("Topic")
+            table.add_column("Link", style="dim")
+            for b in bookmarks:
+                table.add_row(b.video_title, b.timestamp, b.note, b.topic,
+                              f"https://youtu.be/{b.video_id}?t={b.timestamp_seconds}")
+            self.console.print(table)
+        elif action == 'export':
+            path = manager.export_bookmarks(args.format)
+            self.console.print(f"[bright_green]Exported to {path}[/bright_green]")
+        else:
+            await self._interactive_bookmarks()
     
     async def _handle_platforms_command(self, args):
         """Handle platforms command from CLI - redirects to enhanced resources"""
