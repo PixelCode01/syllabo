@@ -38,7 +38,7 @@ folder.
 
 ## Releasing
 
-Edit `.github/release-notes.md`, then push a version tag:
+Edit `.github/release-notes.md`, then push a version tag (or run the workflow from the Actions tab with a version like `v1.4.0`):
 
 ```bash
 git tag v1.4.0
