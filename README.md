@@ -64,10 +64,13 @@ python main.py analyze --text "Linear algebra: vectors, matrices, eigenvalues"
 python main.py search --topic "dynamic programming" --max-videos 5
 python main.py quiz --topic "Operating Systems" --num-questions 10    # needs a Gemini key
 python main.py quiz --content-file os_notes.txt --num-questions 5    # works offline
+python main.py quiz --content-file os_notes.txt --print > quiz.md   # questions + answer key, no prompts
 python main.py review due
 python main.py review mark --topic "Graphs" --success
 python main.py session start --topic "Recursion" --duration 25
 ```
+
+Logs go to stderr and only warnings are shown; set `SYLLABO_LOG_LEVEL=INFO` to see more.
 
 `python main.py --help` lists the rest. More examples are in
 [docs/USAGE.md](docs/USAGE.md).
