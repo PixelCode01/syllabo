@@ -29,7 +29,16 @@ def _split_list(text: str) -> List[str]:
     return [p for p in (_clean(x) for x in parts) if len(p) > 2]
 
 
+# "... lists. Unit 2: Trees" -> a line break before "Unit 2", for syllabi
+# pasted as one paragraph. Numbered markers only, so prose isn't split.
+INLINE_HEADING_RE = re.compile(
+    r"(?<=\S)\s+(?=(?:unit|week|module|chapter|lecture|lesson)\s*[-#]?\s*\d+\s*[:.)\-–—])",
+    re.IGNORECASE,
+)
+
+
 def extract_outline(text: str) -> List[Dict]:
+    text = INLINE_HEADING_RE.sub("\n", text)
     lines = [line.rstrip() for line in text.splitlines() if line.strip()]
     topics: List[Dict] = []
     current = None
