@@ -2,9 +2,8 @@ import json
 import math
 import os
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 from dataclasses import dataclass, asdict
-import time
 
 @dataclass
 class ReviewItem:
@@ -68,7 +67,6 @@ class SpacedRepetitionEngine:
     
     def add_topic(self, topic_name: str, description: str = "") -> bool:
         """Add a new topic for spaced repetition"""
-        # Check if topic already exists
         if topic_name in self.items:
             return False
         
@@ -82,7 +80,6 @@ class SpacedRepetitionEngine:
             # Calculate next review date using the first interval
             next_review = now + timedelta(days=self.INTERVALS[0])
             
-            # Create the review item
             self.items[topic_name] = ReviewItem(
                 topic_name=topic_name,
                 description=description if description is not None else "",
@@ -96,7 +93,6 @@ class SpacedRepetitionEngine:
                 created_at=now.isoformat()
             )
             
-            # Save to file
             self.save_data()
             return True
         except Exception as e:
@@ -111,7 +107,6 @@ class SpacedRepetitionEngine:
         item = self.items[topic_name]
         now = datetime.now()
         
-        # Update review statistics
         item.last_review = now.isoformat()
         item.review_count += 1
         item.total_reviews += 1
@@ -129,7 +124,6 @@ class SpacedRepetitionEngine:
             # Move back one interval on failure, but not below 0
             item.interval_index = max(0, item.interval_index - 1)
         
-        # Calculate next review date
         interval_days = self.INTERVALS[item.interval_index]
         item.next_review = (now + timedelta(days=interval_days)).isoformat()
         
@@ -250,7 +244,7 @@ class SpacedRepetitionEngine:
         return sorted(history, key=lambda x: x['date'], reverse=True)
     
     def get_learning_analytics(self) -> Dict:
-        """Get comprehensive learning analytics"""
+        """Get learning analytics"""
         if not self.items:
             return {
                 'total_study_time_estimated': 0,

@@ -1,7 +1,6 @@
-from typing import Dict, List, Optional
-from src.cli.input_handler import CLIInputHandler
+import re
+from typing import Dict, List
 import xml.etree.ElementTree as ET
-from urllib.parse import quote_plus
 
 import requests
 
@@ -59,17 +58,15 @@ def parse_arxiv_feed(xml_bytes: bytes) -> List[Dict]:
     return papers
 
 class PodcastIntegrator:
-    """Integrate educational podcasts and reading resources"""
-    
+    """Podcast episodes (iTunes Search API) and papers (arXiv API). Neither needs a key."""
+
     def __init__(self):
         self.logger = SyllaboLogger("podcast_integrator")
         self.session = requests.Session()
-        self.session.headers.update({
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-        })
-    
+        self.session.headers.update({'User-Agent': 'syllabo (https://github.com/PixelCode01/syllabo)'})
+
     def search_podcasts(self, topic: str, max_results: int = 5) -> List[Dict]:
-        """Search podcast episodes on a topic using the iTunes Search API (no key needed)."""
+        """Podcast episodes about a topic. Returns [] if the request fails."""
         try:
             response = self.session.get(
                 ITUNES_SEARCH_URL,
@@ -77,7 +74,8 @@ class PodcastIntegrator:
                     'term': topic,
                     'media': 'podcast',
                     'entity': 'podcastEpisode',
-                    'limit': max_results,
+                    # iTunes matches loosely, so ask for more and filter below
+                    'limit': max_results * 5,
                 },
                 timeout=REQUEST_TIMEOUT,
             )
@@ -87,24 +85,23 @@ class PodcastIntegrator:
             self.logger.error(f"Podcast search failed: {e}")
             return []
 
-        return [parse_itunes_episode(item) for item in results if item.get('trackName')][:max_results]
+        words = {w for w in re.findall(r'[a-z0-9+#]+', topic.lower()) if len(w) > 3 or not w.isalpha()}
+        episodes, seen = [], set()
+        for item in results:
+            if not item.get('trackName'):
+                continue
+            text = f"{item.get('trackName', '')} {item.get('shortDescription') or item.get('description', '')}".lower()
+            if words and not any(w in text for w in words):
+                continue
+            episode = parse_itunes_episode(item)
+            if episode['title'].lower() in seen:
+                continue
+            seen.add(episode['title'].lower())
+            episodes.append(episode)
+        return episodes[:max_results]
 
-    def search_reading_resources(self, topic: str, max_results: int = 5) -> List[Dict]:
-        """Search for reading resources (articles, papers, books)"""
-        resources = []
-        
-        # Search academic papers
-        arxiv_papers = self._search_arxiv(topic, max_results // 2)
-        resources.extend(arxiv_papers)
-        
-        # Search educational articles
-        articles = self._search_educational_articles(topic, max_results // 2)
-        resources.extend(articles)
-        
-        return resources[:max_results]
-    
-    def _search_arxiv(self, topic: str, max_results: int) -> List[Dict]:
-        """Search arXiv for academic papers"""
+    def search_papers(self, topic: str, max_results: int = 5) -> List[Dict]:
+        """arXiv papers about a topic. Returns [] if the request fails."""
         if max_results < 1:
             return []
         try:
@@ -116,278 +113,5 @@ class PodcastIntegrator:
             response.raise_for_status()
             return parse_arxiv_feed(response.content)
         except (requests.RequestException, ET.ParseError) as e:
-            self.logger.error(f"Failed to search arXiv: {e}")
+            self.logger.error(f"arXiv search failed: {e}")
             return []
-
-    def _search_educational_articles(self, topic: str, max_results: int) -> List[Dict]:
-        """Search for educational articles using comprehensive content analysis"""
-        articles = []
-        topic_lower = topic.lower()
-        
-        # Comprehensive educational content database
-        educational_content = {
-            'python': [
-                {
-                    'title': 'Python Best Practices and Design Patterns',
-                    'source': 'Real Python',
-                    'url': 'https://realpython.com/python-best-practices/',
-                    'description': 'Comprehensive guide to writing clean, maintainable Python code with industry best practices.',
-                    'difficulty': 'Intermediate',
-                    'read_time': '15 min'
-                },
-                {
-                    'title': 'Python for Data Analysis',
-                    'source': 'O\'Reilly Media',
-                    'url': 'https://www.oreilly.com/library/view/python-for-data/9781491957653/',
-                    'description': 'Essential tools for working with data in Python including pandas, NumPy, and matplotlib.',
-                    'difficulty': 'Intermediate',
-                    'read_time': '45 min'
-                }
-            ],
-            'data science': [
-                {
-                    'title': 'Data Science Methodology and Best Practices',
-                    'source': 'Harvard Business Review',
-                    'url': 'https://hbr.org/2018/08/what-data-scientists-really-do-according-to-35-data-scientists',
-                    'description': 'Real-world insights into data science workflows and methodologies from industry experts.',
-                    'difficulty': 'Intermediate',
-                    'read_time': '18 min'
-                },
-                {
-                    'title': 'The Complete Data Science Process',
-                    'source': 'KDnuggets',
-                    'url': 'https://www.kdnuggets.com/2016/03/data-science-process.html',
-                    'description': 'Step-by-step guide through the entire data science process from problem definition to deployment.',
-                    'difficulty': 'Intermediate',
-                    'read_time': '22 min'
-                }
-            ],
-            'pandas': [
-                {
-                    'title': 'Pandas Tutorial: Complete Guide for Beginners',
-                    'source': 'DataCamp',
-                    'url': 'https://www.datacamp.com/community/tutorials/pandas-tutorial-dataframe-python',
-                    'description': 'Comprehensive pandas tutorial covering DataFrames, data manipulation, and analysis techniques.',
-                    'difficulty': 'Beginner',
-                    'read_time': '30 min'
-                },
-                {
-                    'title': '10 Minutes to Pandas',
-                    'source': 'Pandas Documentation',
-                    'url': 'https://pandas.pydata.org/pandas-docs/stable/user_guide/10min.html',
-                    'description': 'Official pandas quickstart guide covering essential operations and data structures.',
-                    'difficulty': 'Beginner',
-                    'read_time': '12 min'
-                },
-                {
-                    'title': 'Advanced Pandas Techniques',
-                    'source': 'Real Python',
-                    'url': 'https://realpython.com/pandas-python-explore-dataset/',
-                    'description': 'Advanced pandas operations including groupby, merging, and performance optimization.',
-                    'difficulty': 'Advanced',
-                    'read_time': '35 min'
-                }
-            ],
-            'numpy': [
-                {
-                    'title': 'NumPy Quickstart Tutorial',
-                    'source': 'NumPy Documentation',
-                    'url': 'https://numpy.org/doc/stable/user/quickstart.html',
-                    'description': 'Official NumPy tutorial covering arrays, operations, and scientific computing fundamentals.',
-                    'difficulty': 'Beginner',
-                    'read_time': '20 min'
-                },
-                {
-                    'title': 'NumPy for Scientific Computing',
-                    'source': 'SciPy Lectures',
-                    'url': 'https://scipy-lectures.org/intro/numpy/index.html',
-                    'description': 'Comprehensive guide to NumPy for scientific computing and numerical analysis.',
-                    'difficulty': 'Intermediate',
-                    'read_time': '40 min'
-                }
-            ],
-            'matplotlib': [
-                {
-                    'title': 'Matplotlib Tutorial: Python Plotting',
-                    'source': 'Matplotlib Documentation',
-                    'url': 'https://matplotlib.org/stable/tutorials/index.html',
-                    'description': 'Official matplotlib tutorials covering plotting, customization, and visualization techniques.',
-                    'difficulty': 'Beginner',
-                    'read_time': '25 min'
-                },
-                {
-                    'title': 'Data Visualization with Matplotlib',
-                    'source': 'Python Graph Gallery',
-                    'url': 'https://python-graph-gallery.com/matplotlib/',
-                    'description': 'Collection of matplotlib examples and best practices for data visualization.',
-                    'difficulty': 'Intermediate',
-                    'read_time': '30 min'
-                }
-            ],
-            'machine learning': [
-                {
-                    'title': 'Scikit-learn User Guide',
-                    'source': 'Scikit-learn Documentation',
-                    'url': 'https://scikit-learn.org/stable/user_guide.html',
-                    'description': 'Official guide to machine learning with Python using scikit-learn library.',
-                    'difficulty': 'Intermediate',
-                    'read_time': '45 min'
-                }
-            ],
-            'statistical analysis': [
-                {
-                    'title': 'Statistical Analysis with Python',
-                    'source': 'Real Python',
-                    'url': 'https://realpython.com/python-statistics/',
-                    'description': 'Practical guide to statistical analysis using Python\'s statistics and scipy libraries.',
-                    'difficulty': 'Intermediate',
-                    'read_time': '40 min'
-                }
-            ],
-            'data visualization': [
-                {
-                    'title': 'Data Visualization Best Practices',
-                    'source': 'Tableau',
-                    'url': 'https://www.tableau.com/learn/articles/data-visualization',
-                    'description': 'Comprehensive guide to effective data visualization principles and techniques.',
-                    'difficulty': 'Beginner',
-                    'read_time': '20 min'
-                },
-                {
-                    'title': 'Python Data Visualization Libraries',
-                    'source': 'DataCamp',
-                    'url': 'https://www.datacamp.com/community/tutorials/python-data-visualization',
-                    'description': 'Comparison and tutorial of popular Python visualization libraries.',
-                    'difficulty': 'Intermediate',
-                    'read_time': '25 min'
-                }
-            ]
-        }
-        
-        # Find best matching content using multiple strategies
-        matched_articles = []
-        best_match_score = 0
-        
-        # Strategy 1: Exact key match
-        for key, content_list in educational_content.items():
-            if key in topic_lower:
-                if len(key) > best_match_score:
-                    best_match_score = len(key)
-                    matched_articles = content_list
-        
-        # Strategy 2: Word overlap matching
-        if not matched_articles:
-            topic_words = set(topic_lower.split())
-            for key, content_list in educational_content.items():
-                key_words = set(key.split())
-                overlap = len(topic_words.intersection(key_words))
-                if overlap > 0 and overlap > best_match_score:
-                    best_match_score = overlap
-                    matched_articles = content_list
-        
-        # Strategy 3: Generate topic-specific content if no match
-        if not matched_articles:
-            matched_articles = self._generate_topic_articles(topic)
-        
-        # Convert to required format
-        for article_data in matched_articles[:max_results]:
-            articles.append({
-                'type': article_data.get('type', 'article'),
-                'title': article_data['title'],
-                'description': article_data['description'],
-                'url': article_data['url'],
-                'source': article_data['source'],
-                'difficulty': article_data['difficulty'],
-                'estimated_read_time': article_data.get('read_time', '')
-            })
-        
-        return articles
-    
-    def _generate_topic_articles(self, topic: str) -> List[Dict]:
-        """No curated articles for this topic: offer a web search instead of
-        made-up articles from made-up sources."""
-        return [{
-            'title': f'Search the web for "{topic}" tutorials',
-            'source': 'Web search',
-            'url': f"https://www.google.com/search?q={quote_plus(topic + ' tutorial')}",
-            'description': f'There are no hand-picked articles for {topic} yet.',
-            'difficulty': 'all',
-            'type': 'search',
-        }]
-
-    def ask_user_preference(self) -> Dict:
-        """Ask user about their content preferences"""
-        handler = CLIInputHandler()
-        
-        include_podcasts = handler.get_key_press("Include podcasts in the learning plan?", ['y', 'n'], default='y') == 'y'
-        include_reading = handler.get_key_press("Include reading materials in the learning plan?", ['y', 'n'], default='y') == 'y'
-        
-        difficulty = 'all'
-        if include_reading:
-            difficulty_choice = handler.get_key_press(
-                "Preferred difficulty level?",
-                ['b', 'i', 'a', 'd'],
-                default='d'
-            )
-            difficulty_map = {
-                'b': 'beginner',
-                'i': 'intermediate',
-                'a': 'advanced',
-                'd': 'all'
-            }
-            difficulty = difficulty_map.get(difficulty_choice, 'all')
-
-        return {
-            'include_podcasts': include_podcasts,
-            'include_reading': include_reading,
-            'difficulty_preference': difficulty
-        }
-    
-    def get_comprehensive_resources(self, topic: str, preferences: Dict) -> Dict:
-        """Get comprehensive resources based on user preferences"""
-        resources = {
-            'podcasts': [],
-            'articles': [],
-            'academic_papers': [],
-            'books': []
-        }
-        
-        if preferences.get('include_podcasts', True):
-            resources['podcasts'] = self.search_podcasts(topic)
-        
-        if preferences.get('include_reading', True):
-            reading_resources = self.search_reading_resources(topic)
-            
-            # Filter by difficulty if specified
-            difficulty = preferences.get('difficulty_preference', 'all')
-            if difficulty != 'all':
-                reading_resources = [
-                    r for r in reading_resources 
-                    if r.get('difficulty', 'intermediate') == difficulty
-                ]
-            
-            # Separate by type
-            for resource in reading_resources:
-                if resource['type'] == 'academic_paper':
-                    resources['academic_papers'].append(resource)
-                else:
-                    resources['articles'].append(resource)
-        
-        return resources
-    
-    def display_resources(self, resources: Dict):
-        """Display resources in a formatted way"""
-        for resource_type, items in resources.items():
-            if items:
-                print(f"\n{resource_type.upper().replace('_', ' ')}")
-                print("-" * 40)
-                
-                for i, item in enumerate(items, 1):
-                    print(f"{i}. {item['title']}")
-                    print(f"   Source: {item.get('source', 'Unknown')}")
-                    if 'duration' in item:
-                        print(f"   Duration: {item['duration']}")
-                    if 'estimated_read_time' in item:
-                        print(f"   Read Time: {item['estimated_read_time']}")
-                    print(f"   URL: {item['url']}")
-                    print()

@@ -1,10 +1,8 @@
-from typing import Dict, List, Optional
-import json
-from datetime import datetime, timedelta
+from typing import Dict, List
+from datetime import datetime
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
-from rich.progress import Progress, BarColumn, TextColumn
 from .database import SyllaboDatabase
 from .spaced_repetition import SpacedRepetitionEngine
 from .logger import SyllaboLogger
@@ -20,7 +18,7 @@ class ProgressDashboard:
         self.logger = SyllaboLogger("progress_dashboard")
     
     def show_dashboard(self):
-        """Display comprehensive progress dashboard"""
+        """Display progress dashboard"""
         self.console.clear()
         self.console.print(Panel.fit("LEARNING PROGRESS DASHBOARD", style="bold blue"))
         
@@ -186,7 +184,6 @@ TOP PERFORMING TOPICS
             topic_progress = self._get_topic_progress()
             upcoming_reviews = self._get_upcoming_reviews()
             
-            # Calculate overall progress
             total_topics = len(topic_progress)
             mastered_topics = len([t for t in topic_progress if t['mastery'] >= 0.8])
             average_mastery = sum(t['mastery'] for t in topic_progress) / total_topics if total_topics > 0 else 0

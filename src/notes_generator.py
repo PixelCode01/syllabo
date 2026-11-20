@@ -69,7 +69,7 @@ class NotesGenerator:
         
         if generate_notes:
             print("\nNote style options:")
-            print("1. Detailed - Comprehensive explanations")
+            print("1. Detailed - Explanations")
             print("2. Concise - Key points only")
             print("3. Bullet points - Quick reference format")
             
@@ -81,9 +81,8 @@ class NotesGenerator:
         return preferences
     
     async def generate_study_notes(self, topic: str, video_data: Dict, transcript: Optional[str] = None) -> Dict:
-        """Generate comprehensive study notes for a topic and video"""
+        """Generate study notes for a topic and video"""
         
-        # Create content summary for processing
         content_parts = [
             f"Topic: {topic}",
             f"Video Title: {video_data.get('title', '')}",
@@ -251,7 +250,7 @@ Format as questions, one per line."""
                 "NumPy provides support for large, multi-dimensional arrays and matrices in Python.",
                 "NumPy arrays are more efficient than Python lists for numerical computations.",
                 "Broadcasting allows NumPy to perform operations on arrays of different shapes.",
-                "NumPy includes a comprehensive collection of mathematical functions.",
+                "NumPy includes a collection of mathematical functions.",
                 "Many other Python scientific libraries are built on top of NumPy."
             ]
         else:
@@ -357,7 +356,7 @@ Format as a simple list."""
         ]
     
     async def generate_topic_summary(self, topic: str, videos: List[Dict]) -> Dict:
-        """Generate a comprehensive summary for a topic based on multiple videos"""
+        """Generate a summary for a topic based on multiple videos"""
         if not videos:
             return {
                 'topic': topic,
@@ -415,7 +414,7 @@ Keep it concise and focused on learning outcomes."""
             
             return {
                 'topic': topic,
-                'summary': summary.strip() or f"Comprehensive learning materials for {topic}",
+                'summary': summary.strip() or f"Learning materials for {topic}",
                 'learning_objectives': objectives[:4] if objectives else [
                     f"Understand fundamental {topic} concepts",
                     f"Learn practical {topic} applications",
@@ -431,7 +430,7 @@ Keep it concise and focused on learning outcomes."""
         except Exception as e:
             return {
                 'topic': topic,
-                'summary': f"Comprehensive learning materials for {topic} with {len(videos)} educational videos",
+                'summary': f"Learning materials for {topic} with {len(videos)} educational videos",
                 'learning_objectives': [
                     f"Understand fundamental {topic} concepts",
                     f"Learn practical {topic} applications", 
@@ -446,7 +445,7 @@ Keep it concise and focused on learning outcomes."""
     
     async def _create_comprehensive_guide(self, topic: str, primary_materials: Dict, 
                                         supplementary_materials: List[Dict], learning_path: Dict) -> Dict:
-        """Create a comprehensive study guide combining all materials"""
+        """Create a study guide combining all materials"""
         
         # Combine all key concepts
         all_concepts = primary_materials.get('key_concepts', [])
@@ -461,10 +460,9 @@ Keep it concise and focused on learning outcomes."""
                 unique_concepts.append(concept)
                 seen.add(concept.lower())
         
-        # Create study plan
         study_plan = self._create_study_plan(learning_path)
         
-        # Generate comprehensive questions
+        # Generate questions
         comprehensive_questions = await self._generate_comprehensive_questions(
             topic, primary_materials, supplementary_materials
         )
@@ -540,7 +538,7 @@ Keep it concise and focused on learning outcomes."""
             all_questions.extend(materials.get('questions', []))
         
         # Generate synthesis questions
-        synthesis_prompt = f"""Based on comprehensive study of "{topic}" from multiple sources, create 5 synthesis questions that:
+        synthesis_prompt = f"""Based on study of "{topic}" from multiple sources, create 5 synthesis questions that:
 - Connect concepts across different videos
 - Test deep understanding
 - Encourage critical thinking
@@ -574,9 +572,9 @@ Generate questions that go beyond individual video content."""
     
     def _extract_learning_objectives(self, topic: str, primary_materials: Dict, 
                                    supplementary_materials: List[Dict]) -> List[str]:
-        """Extract comprehensive learning objectives"""
+        """Extract learning objectives"""
         objectives = [
-            f"Master fundamental {topic} concepts through comprehensive video study",
+            f"Master fundamental {topic} concepts through video study",
             f"Apply {topic} knowledge through practical examples and exercises",
             f"Synthesize information from multiple sources for deeper understanding"
         ]

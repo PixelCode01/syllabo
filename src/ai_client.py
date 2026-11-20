@@ -1,7 +1,6 @@
 import os
 import requests
 import hashlib
-import json
 import time
 import random
 from typing import Optional, Dict, List
@@ -106,11 +105,11 @@ class AIClient:
             'timestamp': time.time()
         }
     
-    def _get_intelligent_completion(self, prompt: str) -> str:
-        """Generate intelligent responses using text analysis algorithms"""
+    def _offline_completion(self, prompt: str) -> str:
+        """Answer without an AI service, using keyword and pattern matching on the prompt"""
         prompt_lower = prompt.lower()
         
-        # Enhanced pattern matching for different types of requests
+        # Pattern matching for different types of requests
         if "rate relevance" in prompt_lower or "relevance" in prompt_lower:
             return self._calculate_text_relevance(prompt)
         
@@ -154,7 +153,6 @@ class AIClient:
         if not topic or not content:
             return "6.0"
         
-        # Calculate keyword overlap
         topic_words = set(topic.split())
         content_words = set(content.split())
         
@@ -166,7 +164,6 @@ class AIClient:
         if not topic_words:
             return "5.0"
         
-        # Calculate overlap ratio
         overlap = len(topic_words.intersection(content_words))
         total_topic_words = len(topic_words)
         
@@ -215,7 +212,6 @@ class AIClient:
     def _extract_topics_from_text(self, prompt: str) -> str:
         """Extract topics using advanced text analysis and contextual understanding"""
         import json
-        import re
         content = prompt.lower().strip()
         
         # Handle very short inputs with context analysis
@@ -294,7 +290,6 @@ class AIClient:
             cluster_score = 0
             matched_keywords = []
             
-            # Check for direct keyword matches
             for keyword in cluster_data['keywords']:
                 if keyword in expanded_content:
                     cluster_score += 3 if len(keyword.split()) > 1 else 2
@@ -459,7 +454,6 @@ class AIClient:
                     score += word_freq[word]
             sentence_scores[i] = score / len(sentence_words) if sentence_words else 0
         
-        # Get top sentences
         top_sentences = sorted(sentence_scores.items(), key=lambda x: x[1], reverse=True)
         summary_sentences = []
         
@@ -514,7 +508,6 @@ class AIClient:
             if word.lower() not in stop_words:
                 word_freq[word.lower()] = word_freq.get(word.lower(), 0) + 1
         
-        # Get top keywords
         top_keywords = sorted(word_freq.items(), key=lambda x: x[1], reverse=True)[:10]
         keywords = [word.title() for word, _ in top_keywords]
         
@@ -646,9 +639,9 @@ class AIClient:
                 self.logger.warning(f"{service['name']} failed: {e}")
                 continue
         
-        # All services failed, use intelligent fallback
-        self.logger.info("All free services failed, using intelligent completion")
-        return self._get_intelligent_completion(prompt)
+        # All services failed, use offline text analysis
+        self.logger.info("All free services failed, using offline text analysis")
+        return self._offline_completion(prompt)
     
     async def test_services(self) -> Dict[str, bool]:
         """Test all available AI services"""
@@ -672,7 +665,7 @@ class AIClient:
                 results[service['name']] = False
         
         # Always available
-        results['Intelligent Fallback'] = True
+        results['Offline text analysis'] = True
         
         return results
     
@@ -710,7 +703,7 @@ class AIClient:
         
         active_free = [s['name'] for s in self.free_services if s['active']]
         status.append(f"Free services: {', '.join(active_free) or 'none'}")
-        status.append("Intelligent fallback: Always available")
+        status.append("Offline text analysis: Always available")
         
         return "\n".join(status)
     

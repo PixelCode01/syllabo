@@ -21,13 +21,13 @@ def test_export_to_file_accepts_filename(tmp_path, monkeypatch):
     assert 'Paging explained' in (tmp_path / path).read_text()
 
 
-def test_export_comprehensive_every_format(tmp_path, monkeypatch):
+def test_export_all_topics_every_format(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     data = {'Paging': [{'id': 'abc', 'title': 'Paging explained', 'channel': 'OS', 'relevance_score': 8.5}],
             'Scheduling': []}
     exporter = ExportSystem()
     for fmt in ('json', 'csv', 'md', 'html'):
-        path = exporter.export_comprehensive(data, fmt, f'os.{fmt}')
+        path = exporter.export_all_topics(data, fmt, f'os.{fmt}')
         text = (tmp_path / path).read_text(encoding='utf-8')
         assert 'Paging explained' in text, fmt
     md = (tmp_path / 'exports' / 'os.md').read_text()

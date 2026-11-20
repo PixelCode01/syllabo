@@ -1,5 +1,5 @@
 import os
-from typing import Dict, List, Optional
+from typing import Dict, List
 import json
 from datetime import datetime
 from dataclasses import dataclass, asdict

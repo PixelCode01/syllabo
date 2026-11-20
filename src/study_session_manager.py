@@ -1,8 +1,8 @@
 import json
 import os
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 import time
-from datetime import datetime, timedelta
+from datetime import datetime
 from dataclasses import dataclass
 from .notification_system import NotificationSystem
 from .spaced_repetition import SpacedRepetitionEngine

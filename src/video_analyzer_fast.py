@@ -3,8 +3,6 @@ Fast video analysis methods for improved performance
 """
 
 from typing import List, Dict
-import re
-import asyncio
 
 class FastVideoAnalyzer:
     """Fast video analysis methods to improve performance"""

@@ -1,4 +1,3 @@
-import asyncio
 from typing import List, Dict, Optional
 from .ai_client import AIClient
 from .logger import SyllaboLogger
@@ -10,7 +9,7 @@ class ResourceFinder:
         self.ai_client = ai_client
         self.logger = SyllaboLogger("resource_finder")
         
-        # Comprehensive resource database
+        # Resource database
         self.resource_database = {
             'python': {
                 'books': [
@@ -368,9 +367,8 @@ Be realistic about prices and availability."""
         print("LEARNING RESOURCES FOUND")
         print("="*60)
         
-        # Display books
         if resources['books']:
-            print(f"\n📚 BOOKS ({len(resources['books'])} found):")
+            print(f"\nBOOKS ({len(resources['books'])} found):")
             print("-" * 40)
             for book in resources['books']:
                 price_tag = "💰" if book['type'] == 'paid' else "🆓"
@@ -380,9 +378,8 @@ Be realistic about prices and availability."""
                 print(f"   Topics: {', '.join(book.get('topics', []))}")
                 print()
         
-        # Display courses
         if resources['courses']:
-            print(f"\n🎓 COURSES ({len(resources['courses'])} found):")
+            print(f"\nCOURSES ({len(resources['courses'])} found):")
             print("-" * 40)
             for course in resources['courses']:
                 price_tag = "💰" if course['type'] == 'paid' else "🆓"
@@ -392,9 +389,8 @@ Be realistic about prices and availability."""
                 print(f"   Topics: {', '.join(course.get('topics', []))}")
                 print()
         
-        # Display coverage analysis
         if resources['topic_coverage']:
-            print(f"\n📊 TOPIC COVERAGE ANALYSIS:")
+            print(f"\nTOPIC COVERAGE ANALYSIS:")
             print("-" * 40)
             for topic, analysis in resources['topic_coverage'].items():
                 coverage = analysis.get('coverage_percentage', 0)
@@ -404,7 +400,6 @@ Be realistic about prices and availability."""
                 if missing:
                     print(f"  Missing: {', '.join(missing)}")
         
-        # Display missing topics and alternatives
         if resources['missing_topics']:
             print(f"\n⚠️  TOPICS WITH LIMITED RESOURCES:")
             print("-" * 40)

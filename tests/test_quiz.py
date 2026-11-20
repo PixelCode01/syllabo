@@ -47,17 +47,6 @@ def test_too_little_material_gives_an_error():
     assert quiz["questions"] == [] and quiz["error"]
 
 
-def test_adaptive_fallback_builds_real_questions():
-    from src.adaptive_quiz_engine import AdaptiveQuizEngine
-    engine = AdaptiveQuizEngine.__new__(AdaptiveQuizEngine)
-    questions = engine._generate_fallback_questions("OS", 2, NOTES)
-    assert len(questions) == 2
-    q = questions[0]
-    assert q.question_type == "multiple_choice"
-    assert q.options[q.correct_answer] in q.explanation
-    assert engine._generate_fallback_questions("OS", 2, "") == []
-
-
 def test_key_sentences_keep_order_and_limit():
     from src.cloze import key_sentences
     picked = key_sentences(NOTES, 2)

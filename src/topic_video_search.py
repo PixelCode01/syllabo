@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
 """
-Enhanced Video Search System
+Video Search System
 Provides comprehensive, non-repetitive video results with proper topic coverage
 """
 
 import asyncio
-from typing import List, Dict, Set, Optional
+from typing import List, Dict
 from collections import defaultdict
 import re
 from .youtube_client import YouTubeClient
 from .logger import SyllaboLogger
 
-class EnhancedVideoSearch:
-    """Enhanced video search with topic coverage and deduplication"""
+class TopicVideoSearch:
+    """Video search with topic coverage and deduplication"""
     
     def __init__(self):
         self.youtube_client = YouTubeClient()
-        self.logger = SyllaboLogger("enhanced_video_search")
+        self.logger = SyllaboLogger("topic_video_search")
         
-    async def comprehensive_topic_search(self, syllabus_text: str, max_videos_per_topic: int = 5) -> Dict:
+    async def search_topics(self, syllabus_text: str, max_videos_per_topic: int = 5) -> Dict:
         """
-        Perform comprehensive search covering all syllabus topics
+        Perform search covering all syllabus topics
         Returns organized, non-repetitive results
         """
         # Extract individual topics from syllabus
@@ -67,7 +67,7 @@ class EnhancedVideoSearch:
                 if topic:
                     topics.append(topic)
         
-        # Add some specific searches for comprehensive coverage
+        # Add some specific searches for coverage
         additional_topics = self._generate_additional_searches(syllabus_text)
         topics.extend(additional_topics)
         
@@ -88,7 +88,6 @@ class EnhancedVideoSearch:
         """Generate additional specific searches based on syllabus content"""
         additional = []
         
-        # Check for specific mathematical concepts
         concept_map = {
             'leibnitz': ['Leibnitz theorem', 'Leibniz rule differentiation'],
             'taylor': ['Taylor series', 'Taylor expansion', 'Taylor theorem'],
@@ -137,7 +136,6 @@ class EnhancedVideoSearch:
         """Generate different search query variations for better coverage"""
         variations = [topic]
         
-        # Add educational context
         educational_contexts = [
             f"{topic} tutorial",
             f"{topic} explained",
@@ -148,7 +146,6 @@ class EnhancedVideoSearch:
         
         variations.extend(educational_contexts)
         
-        # Add specific mathematical contexts
         if any(word in topic.lower() for word in ['theorem', 'rule', 'law']):
             variations.append(f"{topic} proof")
             variations.append(f"{topic} examples")
@@ -178,7 +175,6 @@ class EnhancedVideoSearch:
         # Organize by topic coverage
         topic_coverage = self._analyze_topic_coverage(selected_videos, syllabus_text)
         
-        # Create final organized structure
         organized = {
             'comprehensive_videos': selected_videos[:15],  # Top 15 overall
             'topic_coverage': topic_coverage,

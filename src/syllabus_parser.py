@@ -36,7 +36,7 @@ class SyllabusParser:
 
         # Always try AI enhancement for better accuracy
         try:
-            # Enhanced AI prompt for better topic extraction with fallback handling
+            # AI prompt for better topic extraction with fallback handling
             prompt = f"""Extract learning topics from this syllabus content and return ONLY a JSON array.
 
 Content: {syllabus_text[:800]}
@@ -311,7 +311,7 @@ Extract 3-5 main topics, each with 2-3 subtopics. No explanations, just the JSON
         topics = []
         text_lower = text.lower()
         
-        # Enhanced educational topic keywords with more specific detection
+        # Educational topic keywords with more specific detection
         topic_keywords = {
             'Python Object-Oriented Programming': ['python oop', 'python oops', 'python opps', 'python object oriented', 'oop in python', 'oops in python', 'opps in python'],
             'Python Programming': ['python', 'programming', 'coding', 'script', 'interpreter', 'py'],
@@ -405,7 +405,6 @@ Extract 3-5 main topics, each with 2-3 subtopics. No explanations, just the JSON
                 if j in used_indices:
                     continue
                 
-                # Check similarity
                 if self._topics_similar(topic['name'], other_topic['name']):
                     # Merge subtopics
                     current_topic['subtopics'].extend(other_topic['subtopics'])
@@ -430,7 +429,6 @@ Extract 3-5 main topics, each with 2-3 subtopics. No explanations, just the JSON
         if not name1_words or not name2_words:
             return False
         
-        # Calculate overlap
         overlap = len(name1_words.intersection(name2_words))
         total = len(name1_words.union(name2_words))
         

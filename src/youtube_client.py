@@ -1,10 +1,8 @@
-import os
 import re
 import requests
 from typing import List, Dict, Optional
-from urllib.parse import quote_plus, urljoin
+from urllib.parse import quote_plus
 import json
-from bs4 import BeautifulSoup
 import time
 
 try:
@@ -117,18 +115,15 @@ class YouTubeClient:
                         channel_info = video_data.get('ownerText', {}).get('runs', [{}])[0]
                         channel = channel_info.get('text', 'Unknown Channel')
                         
-                        # Get description
                         description_snippets = video_data.get('detailedMetadataSnippets', [])
                         description = ''
                         if description_snippets:
                             desc_runs = description_snippets[0].get('snippetText', {}).get('runs', [])
                             description = ''.join([run.get('text', '') for run in desc_runs])
                         
-                        # Get thumbnail
                         thumbnails = video_data.get('thumbnail', {}).get('thumbnails', [])
                         thumbnail = thumbnails[-1].get('url', '') if thumbnails else ''
                         
-                        # Get published time
                         published_time = video_data.get('publishedTimeText', {}).get('simpleText', '')
                         
                         videos.append({
@@ -419,18 +414,15 @@ class YouTubeClient:
                         
                         title = playlist_data.get('title', {}).get('simpleText', 'Unknown Playlist')
                         
-                        # Get channel info
                         channel_info = playlist_data.get('shortBylineText', {}).get('runs', [{}])[0]
                         channel = channel_info.get('text', 'Unknown Channel')
                         
-                        # Get video count
                         video_count_text = playlist_data.get('videoCountText', {}).get('simpleText', '0 videos')
                         video_count = 0
                         count_match = re.search(r'(\d+)', video_count_text)
                         if count_match:
                             video_count = int(count_match.group(1))
                         
-                        # Get thumbnail
                         thumbnails = playlist_data.get('thumbnailRenderer', {}).get('playlistVideoThumbnailRenderer', {}).get('thumbnail', {}).get('thumbnails', [])
                         thumbnail = thumbnails[-1].get('url', '') if thumbnails else ''
                         

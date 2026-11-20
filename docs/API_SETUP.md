@@ -1,56 +1,34 @@
-# API Setup Guide
+# API keys
 
-The system works fully without any API keys. This guide is for users who want enhanced AI analysis.
+Both keys are optional. `python main.py config` sets them, or put them in `.env`.
 
-## No API Keys Required
+## Gemini
 
-The system provides full functionality without any external APIs:
-- **Text Analysis**: Intelligent topic extraction using keyword matching and pattern recognition
-- **Content Discovery**: Real YouTube video search via web scraping
-- **Reading Materials**: Curated educational content from real sources
-- **Relevance Scoring**: Algorithmic content analysis based on keyword overlap
-- **Spaced Repetition**: Complete learning system with no external dependencies
+Used for topic extraction, quiz questions and study notes. Get a free key from
+[Google AI Studio](https://aistudio.google.com/app/apikey):
 
-## Optional API Enhancement
+```
+GEMINI_API_KEY=your_key
+```
 
-### 1. Gemini API (Optional Enhancement)
-For enhanced AI-powered analysis:
-1. Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Create a new API key
-3. Add it to your `.env` file:
-   ```
-   GEMINI_API_KEY=your_actual_api_key_here
-   ```
+Without it, topics come from the syllabus layout (units, weeks, bullet lists),
+quizzes are fill-in-the-blank questions built from your notes, and notes are the
+key sentences of the text you give it.
 
-### 2. YouTube API (Optional Enhancement)
-For additional YouTube metadata:
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select existing one
-3. Enable YouTube Data API v3
-4. Create credentials (API key)
-5. Add it to your `.env` file:
-   ```
-   YOUTUBE_API_KEY=your_youtube_api_key_here
-   ```
+## YouTube Data API
 
-## System Behavior
+Without a key, video search reads YouTube's results page. A key gives more
+reliable metadata (view counts, durations). Create one in the
+[Google Cloud Console](https://console.cloud.google.com/) with the YouTube Data
+API v3 enabled:
 
-**Without API keys** (Default - Full Functionality):
-- Intelligent text-based topic extraction
-- Real YouTube video search and analysis
-- Algorithmic relevance scoring
-- Curated educational content recommendations
-- Complete spaced repetition system
+```
+YOUTUBE_API_KEY=your_key
+```
 
-**With API keys** (Enhanced):
-- AI-powered topic extraction and analysis
-- Enhanced content relevance scoring
-- Additional YouTube metadata
+## Checking
 
-## Testing Your Setup
-
-Run the application and check the logs:
-- Without APIs: "No API keys configured - will use intelligent fallback responses"
-- With Gemini API: "Using Gemini API"
-
-The system provides complete functionality in both modes.
+`python main.py ai-status` shows which services are configured, and
+`python main.py ai-status --test` sends a short request to each. With
+`SYLLABO_LOG_LEVEL=INFO` the log says "No Gemini key set - using offline text
+analysis" when it runs without Gemini.
