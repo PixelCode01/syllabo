@@ -10,23 +10,23 @@ spaced repetition.
 
 ## What it does
 
-- **Syllabus parsing** – reads PDF or text and splits it into topics and
+- **Syllabus parsing**: reads PDF or text and splits it into topics and
   subtopics (headings like `Week 3: ...`, `Unit 2 - ...`, numbered sections,
   bullet lists). An LLM is used when available; there's a rule-based parser as a
   fallback so it still works offline.
-- **Resource search** – YouTube videos and playlists (parsed from the search
+- **Resource search**: YouTube videos and playlists (parsed from the search
   results page, so no API key is needed). `search --podcasts --papers` adds
   podcast episodes (iTunes search) and arXiv papers.
   Videos are scored on how well the title, description and transcript match
   the topic, along with engagement and comment sentiment.
-- **Quizzes** – multiple choice / true-false / short answer generated from a
+- **Quizzes**: multiple choice / true-false / short answer generated from a
   topic, a syllabus, or pasted notes. Without a Gemini key it builds
-  fill-in-the-blank questions from the notes you give it. Results are saved so
-  it can focus on weak topics next time.
-- **Spaced repetition** – Leitner-style intervals (1, 3, 5, 11, 25, 44, 88
+  fill-in-the-blank questions from the notes you give it. Quizzes made from
+  saved resources are kept and can be retaken from the menu.
+- **Spaced repetition**: Leitner-style intervals (1, 3, 5, 11, 25, 44, 88
   days). Getting a review right moves the topic up one box, getting it wrong
   moves it down one.
-- **Study tools** – Pomodoro sessions, goals, bookmarks with timestamps and
+- **Study tools**: Pomodoro sessions, goals, bookmarks with timestamps and
   notes, and export to CSV/HTML/Markdown.
 
 ## Running it
