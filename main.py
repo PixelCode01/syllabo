@@ -771,11 +771,16 @@ class SyllaboMain:
 
         table = Table(title=f"{len(topics)} topics from {title}", border_style="bright_green")
         table.add_column("#", justify="right", style="dim")
-        table.add_column("Topic", style="bright_cyan")
+        table.add_column("Topic", style="bright_cyan", no_wrap=True)
+        show_subtopics = any(t.get('subtopics') for t in topics)
+        if show_subtopics:
+            table.add_column("Covers")
         if args.print_results:
             table.add_column("Description")
         for i, topic in enumerate(topics, 1):
             row = [str(i), topic['name']]
+            if show_subtopics:
+                row.append("; ".join(topic.get('subtopics') or []))
             if args.print_results:
                 row.append(topic.get('description', ''))
             table.add_row(*row)
@@ -793,6 +798,9 @@ class SyllaboMain:
                         self.db.link_topic_video(topic_id, video['id'], float(args.max_videos - rank))
             found = sum(len(v) for v in topics_videos.values())
             self.console.print(f"[bright_green]Found {found} videos across {len(topics)} topics.[/bright_green]")
+            if self.youtube_client.failed_lookups:
+                self.console.print(f"[yellow]{self.youtube_client.failed_lookups} lookups for view counts and durations failed "
+                                   "(YouTube is probably rate limiting); those videos show without them.[/yellow]")
 
         if args.add_to_review:
             added = sum(1 for t in topics if self.spaced_repetition.add_topic(t['name'], t.get('description', '')))
