@@ -27,34 +27,81 @@ def _sentences(text: str) -> List[str]:
     return [s for s in parts if 6 <= len(s.split()) <= 40]
 
 
-def _key_term(sentence: str) -> Optional[str]:
-    """The most specific-looking word: prefer capitalised or technical terms, then length."""
+def _stem(word: str) -> str:
+    """Crude plural folding so 'process' and 'processes' count as one word."""
+    word = word.lower()
+    for suffix in ("ies", "es", "s"):
+        if suffix == "s" and word.endswith("ss"):
+            continue
+        if word.endswith(suffix) and len(word) - len(suffix) >= 4:
+            return word[: -len(suffix)] + ("y" if suffix == "ies" else "")
+    return word
+
+
+def _key_term(sentence: str, doc_freq: Optional[Dict[str, int]] = None) -> Optional[str]:
+    """The word most worth asking about.
+
+    Longer words are more specific, and a word that comes up in a few sentences
+    of the material is one of its subject terms, so that earns a bonus. The first
+    word of a sentence is only used when it is such a subject term, since
+    capitalisation there means nothing.
+    """
+    doc_freq = doc_freq or {}
     words = [w.strip("-/") for w in WORD_RE.findall(sentence)]
-    candidates = [w for w in words[1:] if w.lower() not in STOPWORDS and len(w) >= 4] or \
-                 [w for w in words if w.lower() not in STOPWORDS and len(w) >= 4]
+    candidates = [w for w in words if w.lower() not in STOPWORDS and len(w) >= 4]
     if not candidates:
         return None
-    return max(candidates, key=lambda w: (w[0].isupper() or any(c.isdigit() for c in w), len(w)))
+
+    def score(index_word):
+        index, w = index_word
+        freq = doc_freq.get(_stem(w), 1)
+        if index == 0 and freq < 2:
+            return -1
+        technical = w[0].isupper() and index > 0 or any(c.isdigit() for c in w)
+        return len(w) + 4 * (min(freq, 3) - 1) + (3 if technical else 0)
+
+    positions = [(words.index(w), w) for w in candidates]
+    return max(positions, key=score)[1]
+
+
+def _document_frequency(sentences: List[str]) -> Dict[str, int]:
+    freq: Dict[str, int] = {}
+    for sentence in sentences:
+        for stem in {_stem(w.strip("-/")) for w in WORD_RE.findall(sentence) if w.lower() not in STOPWORDS}:
+            freq[stem] = freq.get(stem, 0) + 1
+    return freq
 
 
 def make_cloze_questions(content: str, num_questions: int = 5, seed: Optional[int] = 0) -> List[Dict]:
     rng = random.Random(seed)
+    sentences = _sentences(content)
+    doc_freq = _document_frequency(sentences)
     items = []
-    for sentence in _sentences(content):
-        term = _key_term(sentence)
+    for sentence in sentences:
+        term = _key_term(sentence, doc_freq)
         if term:
             items.append((sentence, term))
-    terms = sorted({t for _, t in items}, key=str.lower)
+    # Wrong options come from the other subject terms of the material: the
+    # blanked words plus the most frequent remaining ones.
+    surface = {}
+    for sentence in sentences:
+        for w in WORD_RE.findall(sentence):
+            w = w.strip("-/")
+            if w.lower() not in STOPWORDS and len(w) >= 4 and doc_freq.get(_stem(w), 0) >= 2:
+                surface.setdefault(_stem(w), w.lower())
+    pool = {t for _, t in items} | set(sorted(surface.values(), key=lambda w: -doc_freq[_stem(w)])[:12])
+    terms = sorted(pool, key=lambda t: (-doc_freq.get(_stem(t), 1), t.lower(), t))
 
     questions = []
     used = set()
     for sentence, term in items:
-        if term.lower() in used:
+        distractors, stems = [], {_stem(term)}
+        for t in terms:                      # no two options that are forms of one word
+            if _stem(t) not in stems:
+                distractors.append(t); stems.add(_stem(t))
+        if len(distractors) < 3 or _stem(term) in used:
             continue
-        distractors = [t for t in terms if t.lower() != term.lower()]
-        if len(distractors) < 3:
-            continue
-        used.add(term.lower())
+        used.add(_stem(term))
         # Wrong answers that look like the right one (same capitalisation,
         # similar length) make the question about meaning, not word shape.
         distractors.sort(key=lambda t: (t[0].isupper() != term[0].isupper(), abs(len(t) - len(term)), rng.random()))
