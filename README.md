@@ -8,6 +8,8 @@ few lines of text, and it pulls out the topics, finds YouTube videos and other
 resources for each one, makes practice quizzes, and schedules reviews with
 spaced repetition.
 
+![Analyzing a syllabus, taking a quiz built from notes, and the review schedule](docs/demo.gif)
+
 ## What it does
 
 - **Syllabus parsing**: reads PDF or text and splits it into topics and
