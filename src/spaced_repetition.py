@@ -3,7 +3,7 @@ import math
 import os
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field, fields
 
 @dataclass
 class ReviewItem:
@@ -18,19 +18,22 @@ class ReviewItem:
     total_successes: int
     total_reviews: int
     created_at: str
+    history: List[Dict] = field(default_factory=list)
     
     def to_dict(self) -> Dict:
         return asdict(self)
     
     @classmethod
     def from_dict(cls, data: Dict) -> 'ReviewItem':
-        return cls(**data)
+        known = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in data.items() if k in known})
 
 class SpacedRepetitionEngine:
     """Implements spaced repetition using the Leitner system"""
     
     # Intervals in days - based on cognitive science research
     INTERVALS = [1, 3, 5, 11, 25, 44, 88]
+    HISTORY_LIMIT = 50
     
     def __init__(self, data_file: str = "data/spaced_repetition.json"):
         self.data_file = data_file
@@ -99,9 +102,18 @@ class SpacedRepetitionEngine:
             print(f"Error adding topic: {e}")
             return False
     
+    def resolve(self, topic_name: str) -> Optional[str]:
+        """Find a topic by exact name, or by name ignoring case."""
+        if topic_name in self.items:
+            return topic_name
+        wanted = (topic_name or "").strip().casefold()
+        matches = [name for name in self.items if name.casefold() == wanted]
+        return matches[0] if len(matches) == 1 else None
+
     def mark_review(self, topic_name: str, success: bool) -> bool:
         """Mark a topic as reviewed with success/failure"""
-        if topic_name not in self.items:
+        topic_name = self.resolve(topic_name)
+        if topic_name is None:
             return False
         
         item = self.items[topic_name]
@@ -126,6 +138,12 @@ class SpacedRepetitionEngine:
         
         interval_days = self.INTERVALS[item.interval_index]
         item.next_review = (now + timedelta(days=interval_days)).isoformat()
+        item.history.append({
+            'date': item.last_review,
+            'success': bool(success),
+            'interval_after': interval_days,
+        })
+        del item.history[:-self.HISTORY_LIMIT]
         
         self.save_data()
         return True
@@ -160,7 +178,8 @@ class SpacedRepetitionEngine:
     
     def get_topic_stats(self, topic_name: str) -> Optional[Dict]:
         """Get statistics for a specific topic"""
-        if topic_name not in self.items:
+        topic_name = self.resolve(topic_name)
+        if topic_name is None:
             return None
         
         item = self.items[topic_name]
@@ -210,38 +229,22 @@ class SpacedRepetitionEngine:
     
     def remove_topic(self, topic_name: str) -> bool:
         """Remove a topic from spaced repetition"""
-        if topic_name in self.items:
+        topic_name = self.resolve(topic_name)
+        if topic_name is not None:
             del self.items[topic_name]
             self.save_data()
             return True
         return False
     
     def get_review_history(self, topic_name: str, days: int = 30) -> List[Dict]:
-        """Get review history for a topic over the last N days"""
-        if topic_name not in self.items:
+        """Reviews of a topic in the last N days, newest first."""
+        topic_name = self.resolve(topic_name)
+        if topic_name is None:
             return []
-        
-        # In a full implementation, this would track individual review sessions
-        # For now, we'll provide summary data
-        item = self.items[topic_name]
-        
-        history = []
-        if item.total_reviews > 0:
-            # Generate sample history based on current data
-            success_rate = item.total_successes / item.total_reviews
-            
-            for i in range(min(item.total_reviews, 10)):  # Last 10 reviews
-                days_ago = i * (item.interval_index + 1)
-                review_date = (datetime.now() - timedelta(days=days_ago)).strftime('%Y-%m-%d')
-                
-                history.append({
-                    'date': review_date,
-                    'success': i < item.total_successes,
-                    'interval_after': self.INTERVALS[min(item.interval_index, len(self.INTERVALS)-1)],
-                    'difficulty': 'easy' if success_rate > 0.8 else 'medium' if success_rate > 0.6 else 'hard'
-                })
-        
-        return sorted(history, key=lambda x: x['date'], reverse=True)
+        since = datetime.now() - timedelta(days=days)
+        recent = [h for h in self.items[topic_name].history
+                  if datetime.fromisoformat(h['date']) >= since]
+        return list(reversed(recent))
     
     def get_learning_analytics(self) -> Dict:
         """Get learning analytics"""
@@ -263,7 +266,8 @@ class SpacedRepetitionEngine:
         
         # Calculate learning velocity (topics mastered per week)
         mastered_count = len([item for item in self.items.values() if self._get_mastery_level(item) == "Mastered"])
-        weeks_active = max(1, len(self.items) // 7)  # Rough estimate
+        first_added = min(datetime.fromisoformat(item.created_at) for item in self.items.values())
+        weeks_active = max(1.0, (datetime.now() - first_added).days / 7)
         learning_velocity = mastered_count / weeks_active
         
         # Difficulty distribution

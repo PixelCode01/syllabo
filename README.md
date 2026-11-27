@@ -27,7 +27,8 @@ spaced repetition.
   saved resources are kept and can be retaken from the menu.
 - **Spaced repetition**: Leitner-style intervals (1, 3, 5, 11, 25, 44, 88
   days). Getting a review right moves the topic up one box, getting it wrong
-  moves it down one.
+  moves it down one. `review stats --topic` shows the last few results, and
+  topic names match without regard to case.
 - **Study tools**: Pomodoro sessions, goals, bookmarks with timestamps and
   notes, and export to CSV/HTML/Markdown.
 
