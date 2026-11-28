@@ -30,7 +30,8 @@ spaced repetition.
   moves it down one. `review stats --topic` shows the last few results, and
   topic names match without regard to case.
 - **Study tools**: Pomodoro sessions, goals, bookmarks with timestamps and
-  notes, and export to CSV/HTML/Markdown.
+  notes, and export to CSV/HTML/Markdown. `progress` shows your quiz scores,
+  study time, reviews from the last week and your daily streak.
 
 ## Running it
 

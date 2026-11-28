@@ -1,3 +1,4 @@
+from src.activity_log import ActivityLog
 from src.study_session_manager import StudySessionManager
 
 
@@ -7,7 +8,8 @@ class FakeNotifications:
 
 
 def make(path):
-    manager = StudySessionManager(spaced_repetition=object(), state_file=str(path))
+    manager = StudySessionManager(spaced_repetition=object(), state_file=str(path),
+                                  activity=ActivityLog(str(path.parent / "activity.jsonl")))
     manager.notifications = FakeNotifications()
     manager._schedule_break_end_notification = lambda minutes: None
     return manager
@@ -28,6 +30,8 @@ def test_session_survives_between_runs(tmp_path):
     assert summary["topic"] == "Graphs" and summary["breaks_taken"] == 1
     assert not state.exists()
     assert make(state).current_session is None
+    logged = ActivityLog(str(tmp_path / "activity.jsonl")).entries("session")
+    assert [(e["topic"], e["status"]) for e in logged] == [("Graphs", "completed")]
 
 
 def test_corrupt_state_is_ignored(tmp_path):
