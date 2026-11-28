@@ -992,6 +992,18 @@ class SyllaboMain:
                 
                 self.console.print(stats_table)
         
+        elif args.review_action == 'calendar':
+            if not self.spaced_repetition.items:
+                self.console.print("[yellow]No topics in the review schedule yet[/yellow]")
+                return
+            directory = os.path.dirname(args.out)
+            if directory:
+                os.makedirs(directory, exist_ok=True)
+            with open(args.out, 'w', encoding='utf-8', newline='') as f:
+                f.write(self.spaced_repetition.to_ics())
+            count = len(self.spaced_repetition.items)
+            self.console.print(f"[bright_green]Wrote {count} review date{'s' if count != 1 else ''} to {args.out}[/bright_green]")
+
         elif args.review_action == 'remove':
             if not args.topic:
                 self.console.print("[red]Error: Topic is required for removal[/red]")

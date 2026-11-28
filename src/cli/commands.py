@@ -234,6 +234,19 @@ def create_parser():
         help='Mark review as failed (resets interval for more frequent review)'
     )
 
+    # Calendar export subcommand
+    calendar_review_parser = review_subparsers.add_parser(
+        'calendar',
+        help='Export review dates as a calendar file',
+        description='Write the review schedule as an .ics file that Google Calendar, Outlook or Apple Calendar can import. '
+                    'Importing a newer export moves the events instead of duplicating them.'
+    )
+    calendar_review_parser.add_argument(
+        '--out',
+        default='exports/reviews.ics',
+        help='Where to write the file (default: exports/reviews.ics)'
+    )
+
     # Stats subcommand
     stats_review_parser = review_subparsers.add_parser(
         'stats', 
