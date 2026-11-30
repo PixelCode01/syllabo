@@ -334,7 +334,9 @@ def create_parser():
     create_goal_parser.add_argument('--description', help='Goal description')
     create_goal_parser.add_argument('--type', required=True, choices=['daily', 'weekly', 'monthly'], help='Goal type')
     create_goal_parser.add_argument('--target', type=int, required=True, help='Target value')
-    create_goal_parser.add_argument('--unit', required=True, help='Unit (minutes, hours, topics, etc.)')
+    create_goal_parser.add_argument('--unit', required=True,
+                                    help='What to count: minutes, hours, topics, quizzes, sessions, reviews or days. '
+                                         'Progress is counted from your sessions, quizzes and reviews.')
     
     # List goals subcommand
     list_goals_parser = goals_subparsers.add_parser('list', help='List active goals')

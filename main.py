@@ -59,7 +59,7 @@ class SyllaboMain:
         self.quiz_generator = QuizGenerator(self.ai_client, self.db)
         self.activity_log = ActivityLog()
         self.progress_dashboard = ProgressDashboard(self.db, self.spaced_repetition, self.activity_log)
-        self.goals_manager = GoalsManager(self.db)
+        self.goals_manager = GoalsManager(self.db, activity=self.activity_log, spaced_repetition=self.spaced_repetition)
         self.platform_integrator = PlatformIntegrator()
         self.bookmark_manager = BookmarkManager()
         self.study_session_manager = StudySessionManager(self.spaced_repetition, activity=self.activity_log)
@@ -593,7 +593,7 @@ class SyllaboMain:
         
         action = Prompt.ask(
             "[bright_yellow]What would you like to do?[/bright_yellow]",
-            choices=["view", "add", "update", "delete"],
+            choices=["view", "add", "delete"],
             default="view"
         )
         
@@ -602,18 +602,16 @@ class SyllaboMain:
             if goals:
                 goals_table = Table(title="Your Study Goals", border_style="bright_green")
                 goals_table.add_column("Goal", style="bright_cyan")
-                goals_table.add_column("Target", style="bright_white")
+                goals_table.add_column("Deadline", style="bright_white")
                 goals_table.add_column("Progress", style="bright_yellow")
                 goals_table.add_column("Status", style="bright_green")
                 
                 for goal in goals:
                     status = "✓ Complete" if goal.completed else "In Progress"
-                    deadline = goal.deadline if hasattr(goal, 'deadline') else 'No deadline'
-                    progress = int((goal.current_value / goal.target_value) * 100) if goal.target_value > 0 else 0
                     goals_table.add_row(
                         goal.title,
-                        deadline,
-                        f"{progress}%",
+                        goal.deadline[:10],
+                        f"{goal.current_value}/{goal.target_value} {goal.unit}",
                         status
                     )
                 
@@ -626,11 +624,23 @@ class SyllaboMain:
             description = Prompt.ask("[bright_cyan]Goal description[/bright_cyan]")
             goal_type = Prompt.ask("[bright_cyan]Goal type[/bright_cyan]", choices=["daily", "weekly", "monthly", "milestone"], default="weekly")
             target_value = int(Prompt.ask("[bright_cyan]Target value[/bright_cyan]", default="1"))
-            unit = Prompt.ask("[bright_cyan]Unit (minutes/topics/quizzes)[/bright_cyan]", default="topics")
+            unit = Prompt.ask("[bright_cyan]Unit (minutes, hours, topics, quizzes, sessions, reviews, days)[/bright_cyan]", default="topics")
             days_to_complete = int(Prompt.ask("[bright_cyan]Days to complete[/bright_cyan]", default="30"))
             
             goal_id = self.goals_manager.create_goal(title, description, goal_type, target_value, unit, days_to_complete)
             self.console.print(f"[bright_green]Goal created with ID: {goal_id}[/bright_green]")
+
+        elif action == "delete":
+            goals = self.goals_manager.get_all_goals()
+            if not goals:
+                self.console.print("[yellow]No goals set yet[/yellow]")
+                return
+            for i, goal in enumerate(goals, 1):
+                self.console.print(f"  {i}. {goal.title}")
+            choice = Prompt.ask("[bright_cyan]Goal to delete[/bright_cyan]", choices=[str(i) for i in range(1, len(goals) + 1)])
+            goal = goals[int(choice) - 1]
+            self.goals_manager.delete_goal(goal.id)
+            self.console.print(f"[bright_green]Deleted '{goal.title}'.[/bright_green]")
     
 
     async def _interactive_bookmarks(self):
