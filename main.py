@@ -150,7 +150,8 @@ class SyllaboMain:
                         self.console.print(f"[bright_green]Selected:[/bright_green] {feature}")
                         return cmd
                         
-            except KeyboardInterrupt:
+            except (KeyboardInterrupt, EOFError):
+                # Ctrl+C, or input ran out (piped input): stop instead of asking forever
                 self.console.print("\n[yellow]Operation cancelled[/yellow]")
                 return "exit"
             except Exception as e:
@@ -2295,17 +2296,21 @@ async def main():
             if command == 'exit':
                 app.console.print("[dim]Progress is saved in data/.[/dim]")
                 break
-            elif command == 'help':
-                from src.cli.commands import create_parser
-                parser = create_parser()
-                app.console.print(Rule("[bold bright_yellow]Available Commands[/bold bright_yellow]"))
-                parser.print_help()
-                Prompt.ask("\n[dim]Press Enter to continue[/dim]", default="")
-            else:
-                await app._handle_interactive_command(command)
-                Prompt.ask("\n[dim]Press Enter to continue[/dim]", default="")
-                app.console.clear()
-                app.print_banner()
+            try:
+                if command == 'help':
+                    from src.cli.commands import create_parser
+                    parser = create_parser()
+                    app.console.print(Rule("[bold bright_yellow]Available Commands[/bold bright_yellow]"))
+                    parser.print_help()
+                    Prompt.ask("\n[dim]Press Enter to continue[/dim]", default="")
+                else:
+                    await app._handle_interactive_command(command)
+                    Prompt.ask("\n[dim]Press Enter to continue[/dim]", default="")
+                    app.console.clear()
+                    app.print_banner()
+            except EOFError:
+                app.console.print("[dim]Progress is saved in data/.[/dim]")
+                break
         return
     
     # Handle command line arguments
@@ -2359,7 +2364,7 @@ async def main():
                         await app._handle_interactive_command(command)
                         Prompt.ask("\n[dim]Press Enter to continue[/dim]", default="")
                         app.console.clear()
-                except KeyboardInterrupt:
+                except (KeyboardInterrupt, EOFError):
                     app.console.print("\n[bright_green]Thanks for using Syllabo![/bright_green]")
                     break
         else:
