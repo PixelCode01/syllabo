@@ -347,10 +347,11 @@ def create_parser():
     # Platforms command
     platforms_parser = subparsers.add_parser(
         'platforms', 
-        help='Multi-platform search',
-        description='Search across multiple learning platforms.'
+        help='Course links from Coursera, Khan Academy and edX',
+        description='Find courses on a topic on Coursera, Khan Academy and edX.'
     )
     platforms_parser.add_argument('--topic', required=True, help='Topic to search for')
+    platforms_parser.add_argument('--max-results', type=int, default=3, help='Courses per site (default: 3)')
 
     # Bookmarks command
     bookmarks_parser = subparsers.add_parser(
