@@ -17,6 +17,10 @@ python main.py quiz                      # asks what to quiz you on
 # videos, podcast episodes and arXiv papers for one topic
 python main.py search --topic "page replacement" --podcasts --papers
 
+# a day-by-day plan up to an exam; the last two days are kept for revision
+python main.py plan --exam 2026-05-31
+python main.py plan --exam 2026-05-31 --syllabus-id 3 --revision-days 3 --out plan.ics
+
 python main.py progress
 
 python main.py goals create --title "Study 30 min daily" --type daily --target 30 --unit minutes

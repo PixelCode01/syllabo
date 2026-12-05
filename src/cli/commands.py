@@ -132,11 +132,21 @@ def create_parser():
         default=10, 
         help='Number of history items to show (default: 10)'
     )
-    history_parser.add_argument(
-        '--preview', 
-        action='store_true',
-        help='Preview what will be exported before saving'
+
+    # Plan command
+    plan_parser = subparsers.add_parser(
+        'plan',
+        help='Spread a syllabus over the days left before an exam',
+        description='Give each day before the exam its share of topics, keep the last days for '
+                    'revision, and optionally save the plan as a calendar file.'
     )
+    plan_parser.add_argument('--exam', required=True, help='Exam date, YYYY-MM-DD')
+    plan_parser.add_argument('--syllabus-id', type=int,
+                             help='Syllabus to plan (default: the most recent one; see the history command)')
+    plan_parser.add_argument('--from', dest='start', help='First study day, YYYY-MM-DD (default: today)')
+    plan_parser.add_argument('--revision-days', type=int, default=2,
+                             help='Days before the exam kept for revision (default: 2)')
+    plan_parser.add_argument('--out', help='Also write the plan to this .ics file')
 
     # Export command
     export_parser = subparsers.add_parser(
