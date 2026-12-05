@@ -5,6 +5,8 @@ Main entry point for all features
 
 """
 
+import csv
+import json
 import os
 import sys
 import asyncio
@@ -725,38 +727,48 @@ class SyllaboMain:
             self.study_session_manager.end_session("interrupted")
     
     async def _interactive_review(self):
-        """Interactive spaced repetition review"""
+        """Interactive spaced repetition review (menu)"""
         self.console.print(Rule("[bold bright_blue]Spaced Repetition Review[/bold bright_blue]"))
-        
-        review_items = self.spaced_repetition.get_due_topics()
-        
-        if not review_items:
-            self.console.print("[yellow]No items due for review today![/yellow]")
-            self.console.print("[dim]Check back tomorrow or add new topics to review.[/dim]")
+        self._review_session()
+
+    def _review_session(self):
+        """Ask about each due topic and record the answer.
+
+        The menu used to ask how difficult each topic was (1-3) and count
+        "medium" as remembered; now it's a plain yes or no, and it can be
+        skipped or stopped part way.
+        """
+        items = self.spaced_repetition.get_due_topics()
+        if not items:
+            self.console.print("[bright_green]No topics are due for review right now[/bright_green]")
             return
-        
-        self.console.print(f"[bright_green]You have {len(review_items)} items to review[/bright_green]")
-        
-        for i, item in enumerate(review_items, 1):
-            self.console.print(f"\n[bold bright_cyan]Review {i}/{len(review_items)}:[/bold bright_cyan]")
-            self.console.print(f"Topic: {item.topic_name}")
-            
+
+        self.console.print(f"[bright_green]{len(items)} topic{'s' if len(items) != 1 else ''} due. "
+                           "Answer y (remembered), n (didn't), s (skip) or q (stop).[/bright_green]")
+        results = []
+        for i, item in enumerate(items, 1):
+            self.console.print(f"\n[bold bright_cyan]{i}/{len(items)}  {item.topic_name}[/bold bright_cyan]")
             if item.description:
-                self.console.print(f"Description: {item.description}")
-            
-            Prompt.ask("[dim]Press Enter when ready to mark your review[/dim]", default="")
-            
-            difficulty = Prompt.ask(
-                "[bright_yellow]How difficult was this? (1=Easy, 2=Medium, 3=Hard)[/bright_yellow]",
-                choices=["1", "2", "3"],
-                default="2"
-            )
-            
-            success = int(difficulty) <= 2  # Easy and Medium are considered success
-            self.spaced_repetition.mark_review(item.topic_name, success)
-        
-        self.console.print(f"\n[bright_green]Review session complete![/bright_green]")
-    
+                self.console.print(f"[dim]{item.description}[/dim]")
+            try:
+                answer = Prompt.ask("Did you remember it?", choices=["y", "n", "s", "q"], default="y")
+            except (EOFError, KeyboardInterrupt):
+                answer = "q"
+            if answer == "q":
+                break
+            if answer == "s":
+                continue
+            remembered = answer == "y"
+            self.spaced_repetition.mark_review(item.topic_name, remembered)
+            stats = self.spaced_repetition.get_topic_stats(item.topic_name)
+            days = stats['current_interval']
+            results.append(remembered)
+            self.console.print(f"[dim]Next review in {days} day{'s' if days != 1 else ''}[/dim]")
+
+        if results:
+            self.console.print(f"\n[bright_green]Reviewed {len(results)}: {sum(results)} remembered, "
+                               f"{len(results) - sum(results)} to go over again.[/bright_green]")
+
     async def _handle_analyze_command(self, args):
         """Handle analyze command from CLI.
 
@@ -909,6 +921,10 @@ class SyllaboMain:
         
         elif args.review_action == 'list':
             topics = self.spaced_repetition.get_all_topics()
+            if args.format != 'table':
+                self._print_rows(args.format, topics, ['topic_name', 'mastery_level', 'success_rate',
+                                                       'total_reviews', 'next_review_date', 'days_until_review'])
+                return
             if not topics:
                 self.console.print("[yellow]No topics in your review schedule[/yellow]")
                 return
@@ -939,8 +955,16 @@ class SyllaboMain:
             summary = self.spaced_repetition.get_study_summary()
             self.console.print(f"[bright_green]Summary: {summary['total_topics']} topics, {summary['due_now']} due now, {summary['mastered_topics']} mastered[/bright_green]")
         
+        elif args.review_action == 'start':
+            self._review_session()
+
         elif args.review_action == 'due':
             due_topics = self.spaced_repetition.get_due_topics()
+            if args.format != 'table':
+                self._print_rows(args.format, [{'topic_name': t.topic_name, 'description': t.description,
+                                                'next_review': t.next_review} for t in due_topics],
+                                 ['topic_name', 'description', 'next_review'])
+                return
             if not due_topics:
                 self.console.print("[bright_green]No topics are due for review right now[/bright_green]")
                 return
@@ -960,6 +984,7 @@ class SyllaboMain:
                 )
             
             self.console.print(due_table)
+            self.console.print("[dim]Run 'review start' to go through them now.[/dim]")
         
         elif args.review_action == 'mark':
             if not args.topic:
@@ -1037,6 +1062,18 @@ class SyllaboMain:
             else:
                 self.console.print(f"[yellow]Topic '{args.topic}' not found in review schedule[/yellow]")
     
+    @staticmethod
+    def _print_rows(fmt, rows, columns):
+        """JSON or CSV on stdout, for scripts. --format used to be accepted
+        and then ignored."""
+        rows = [{c: row.get(c) for c in columns} for row in rows]
+        if fmt == 'json':
+            print(json.dumps(rows, indent=2))
+        else:
+            writer = csv.DictWriter(sys.stdout, fieldnames=columns, lineterminator='\n')
+            writer.writeheader()
+            writer.writerows(rows)
+
     def _recent_reviews_line(self, topic):
         recent = self.spaced_repetition.get_review_history(topic, days=365)[:8]
         if not recent:

@@ -45,7 +45,8 @@ a failed one moves it down one:
 
 ```bash
 python main.py review add --topic "Backpropagation" --description "forward and backward pass"
-python main.py review due
+python main.py review due                                         # add --format json or csv for scripts
+python main.py review start                                       # go through what's due, y or n for each
 python main.py review mark --topic "Backpropagation" --success   # or --failure
 python main.py review stats --topic "Backpropagation"
 python main.py review remove --topic "Backpropagation"

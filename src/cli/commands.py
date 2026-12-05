@@ -211,6 +211,13 @@ def create_parser():
         help='Output format for due reviews (default: table)'
     )
 
+    review_subparsers.add_parser(
+        'start',
+        help='Go through the topics due now and record each answer',
+        description='Shows each due topic in turn. Answer y if you remembered it, n if not, '
+                    's to skip it, q to stop; the next review date is set from your answer.'
+    )
+
     # Mark review subcommand
     mark_review_parser = review_subparsers.add_parser(
         'mark', 
