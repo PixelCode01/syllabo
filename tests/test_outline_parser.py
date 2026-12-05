@@ -52,7 +52,28 @@ def test_parser_uses_outline_without_a_key():
 
 def test_headings_pasted_on_one_line_are_split():
     topics = extract_outline("Unit 1: Arrays, linked lists. Unit 2: Trees, graphs Unit 3 - Hashing")
-    assert [t["name"] for t in topics] == ["Arrays, linked lists", "Trees, graphs", "Hashing"]
+    assert [t["name"] for t in topics] == ["Arrays", "Linked lists", "Trees", "Graphs", "Hashing"]
+
+
+def test_list_headings():
+    topics = extract_outline(
+        "Unit 1: Memory management: paging, segmentation and virtual memory\n"
+        "Unit 2: Searching and sorting algorithms\n"
+        "Unit 3: Sorting, searching\n- quicksort\n- binary search"
+    )
+    assert [(t["name"], t["subtopics"]) for t in topics] == [
+        ("Memory management", ["Paging", "Segmentation", "Virtual memory"]),
+        ("Searching and sorting algorithms", []),
+        ("Sorting, searching", ["Quicksort", "Binary search"]),
+    ]
+
+
+def test_list_headings_stay_grouped_when_there_are_too_many():
+    text = "\n".join(f"Unit {n}: Item {n}a, item {n}b, item {n}c" for n in range(1, 9))
+    topics = extract_outline(text)
+    assert len(topics) == 8
+    assert topics[7]["name"] == "Item 8a, item 8b, item 8c"
+    assert topics[7]["subtopics"] == ["Item 8a", "Item 8b", "Item 8c"]
 
 
 def test_prose_mentioning_a_week_is_not_split():
