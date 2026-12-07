@@ -909,8 +909,20 @@ class SyllaboMain:
             return
         
         if args.review_action == 'add':
+            if getattr(args, 'syllabus_id', None) is not None:
+                syllabus = self.db.get_syllabus_by_id(args.syllabus_id)
+                if not syllabus:
+                    self.console.print(f"[red]No syllabus with ID {args.syllabus_id}. Run 'python main.py history' to see IDs.[/red]")
+                    return
+                topics = sorted(self.db.get_topics_by_syllabus_id(args.syllabus_id), key=lambda t: t["id"])
+                added = [t["name"] for t in topics
+                         if self.spaced_repetition.add_topic(t["name"], args.description or f"From {syllabus['title']}")]
+                skipped = len(topics) - len(added)
+                self.console.print(f"[bright_green]Added {len(added)} topics from '{syllabus['title']}' to the review schedule[/bright_green]"
+                                   + (f" [dim]({skipped} already there)[/dim]" if skipped else ""))
+                return
             if not args.topic:
-                self.console.print("[red]Error: Topic is required for adding to review[/red]")
+                self.console.print("[red]Give a --topic, or --syllabus-id to add a whole syllabus[/red]")
                 return
             
             success = self.spaced_repetition.add_topic(args.topic, args.description or "")

@@ -187,8 +187,11 @@ def create_parser():
     )
     add_review_parser.add_argument(
         '--topic', 
-        required=True, 
         help='Name of the topic to add (e.g., "Neural Networks", "Linear Algebra")'
+    )
+    add_review_parser.add_argument(
+        '--syllabus-id', type=int,
+        help='Add every topic of a saved syllabus instead (IDs are in the history command)'
     )
     add_review_parser.add_argument(
         '--description', '-d', 
