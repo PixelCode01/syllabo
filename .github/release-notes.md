@@ -18,6 +18,7 @@
 - `review calendar --out reviews.ics` exports review dates for Google Calendar, Outlook and others.
 - `review start` goes through the topics due now, asking y or n for each. `--format json` and `csv` on `review list` and `review due` work (they were ignored).
 - `plan --exam YYYY-MM-DD` spreads a syllabus over the days before an exam, keeps the last days for revision, and can save it as an .ics file.
+- `review add --syllabus-id N` puts every topic of a saved syllabus on the review schedule.
 - `session` and `bookmarks` subcommands work, and a session started in one run can be ended in the next.
 
 **Quizzes and parsing**
