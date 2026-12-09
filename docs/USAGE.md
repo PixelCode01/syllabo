@@ -34,7 +34,7 @@ python main.py bookmarks export --format markdown
 python main.py session start --topic "Neural Networks" --duration 25
 python main.py session break --break-type short
 python main.py session end --notes "Completed backpropagation review"
-python main.py session stats
+python main.py session stats              # the running session, plus minutes per topic so far
 ```
 
 ## Spaced repetition
