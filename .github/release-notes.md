@@ -19,6 +19,7 @@
 - `review start` goes through the topics due now, asking y or n for each. `--format json` and `csv` on `review list` and `review due` work (they were ignored).
 - `plan --exam YYYY-MM-DD` spreads a syllabus over the days before an exam, keeps the last days for revision, and can save it as an .ics file.
 - `review add --syllabus-id N` puts every topic of a saved syllabus on the review schedule.
+- `session stats` shows past sessions and minutes per topic, not only a running session. The menus ask again when a number is mistyped instead of crashing.
 - `session` and `bookmarks` subcommands work, and a session started in one run can be ended in the next.
 
 **Quizzes and parsing**
