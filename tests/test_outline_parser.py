@@ -79,3 +79,14 @@ def test_list_headings_stay_grouped_when_there_are_too_many():
 def test_prose_mentioning_a_week_is_not_split():
     topics = extract_outline("Topics: recursion, sorting, searching\nWe meet every week in the lab.")
     assert [t["name"] for t in topics] == ["Recursion", "Sorting", "Searching"]
+
+
+def test_label_lines_with_lists_are_not_topics():
+    text = ("Unit 1: Transactions\nUnit 2: Indexing\n"
+            "Textbook: Silberschatz, Database System Concepts\nPrerequisites: Data structures, discrete maths")
+    assert names(text) == ["Transactions", "Indexing"]
+
+
+def test_commas_in_brackets_dont_split():
+    topics = extract_outline("Unit 1: Normalization (1NF, 2NF, BCNF), functional dependencies")
+    assert [t['name'] for t in topics] == ["Normalization (1NF, 2NF, BCNF)", "Functional dependencies"]

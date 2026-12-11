@@ -27,7 +27,10 @@ def _clean(text: str) -> str:
 
 
 def _split_list(text: str) -> List[str]:
-    parts = re.split(r",|;|\band\b(?=[^,]*$)", text)
+    # Commas inside brackets, as in "Normal forms (1NF, 2NF, BCNF)", don't split.
+    masked = re.sub(r"\([^()]*\)", lambda m: m.group(0).replace(",", "\0").replace(";", "\1"), text)
+    parts = re.split(r",|;|\band\b(?=[^,]*$)", masked)
+    parts = [x.replace("\0", ",").replace("\1", ";") for x in parts]
     return [p for p in (_clean(x) for x in parts) if len(p) > 2]
 
 
@@ -81,6 +84,11 @@ def extract_outline(text: str) -> List[Dict]:
                 current["subtopics"].append(item)
         else:
             next_is_bullet = i + 1 < len(lines) and BULLET_RE.match(lines[i + 1])
+            if SKIP_RE.match(line.strip()):
+                # "Textbook: Author, Title" or "Prerequisites: X, Y" isn't a topic,
+                # and neither are bullets under it.
+                current = SKIPPED
+                continue
             if ":" in line and not next_is_bullet:
                 title, rest = line.split(":", 1)
                 items = _split_list(rest)
@@ -90,8 +98,7 @@ def extract_outline(text: str) -> List[Dict]:
                     current = None
                     continue
             if next_is_bullet:
-                # Bullets under "Prerequisites:", "Textbooks:" etc. aren't topics.
-                current = SKIPPED if SKIP_RE.match(line.strip()) else add(_clean(line.split(":", 1)[0]))
+                current = add(_clean(line.split(":", 1)[0]))
 
     # A course title followed only by bullets: the bullets are the topics.
     if (len(topics) == 1 and len(topics[0]["subtopics"]) >= 2 and not HEADING_RE.match(lines[0])
