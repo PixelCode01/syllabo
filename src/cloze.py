@@ -17,8 +17,9 @@ SENTENCE_RE = re.compile(r"(?<=[.!?])\s+|\n+")
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9+#/-]{2,}")
 NO_AI_MESSAGE = (
     "Quizzes on a topic name need a Gemini key (python main.py config). "
-    "Without one, pass study material with --content-file and Syllabo will "
-    "build fill-in-the-blank questions from it."
+    "Without one, save notes on the topic (python main.py notes add --topic ...) "
+    "or pass study material with --content-file, and Syllabo will build "
+    "fill-in-the-blank questions from them."
 )
 
 
@@ -39,7 +40,12 @@ def _stem(word: str) -> str:
 
 
 def _key_term(sentence: str, doc_freq: Optional[Dict[str, int]] = None) -> Optional[str]:
-    """The word most worth asking about.
+    terms = _key_terms(sentence, doc_freq)
+    return terms[0] if terms else None
+
+
+def _key_terms(sentence: str, doc_freq: Optional[Dict[str, int]] = None) -> List[str]:
+    """The words most worth asking about, best first.
 
     Longer words are more specific, and a word that comes up in a few sentences
     of the material is one of its subject terms, so that earns a bonus. The first
@@ -50,7 +56,7 @@ def _key_term(sentence: str, doc_freq: Optional[Dict[str, int]] = None) -> Optio
     words = [w.strip("-/") for w in WORD_RE.findall(sentence)]
     candidates = [w for w in words if w.lower() not in STOPWORDS and len(w) >= 4]
     if not candidates:
-        return None
+        return []
 
     def score(index_word):
         index, w = index_word
@@ -60,8 +66,8 @@ def _key_term(sentence: str, doc_freq: Optional[Dict[str, int]] = None) -> Optio
         technical = w[0].isupper() and index > 0 or any(c.isdigit() for c in w)
         return len(w) + 4 * (min(freq, 3) - 1) + (3 if technical else 0)
 
-    positions = [(words.index(w), w) for w in candidates]
-    return max(positions, key=score)[1]
+    positions = [(words.index(w), w) for w in dict.fromkeys(candidates)]
+    return [w for _, w in sorted(positions, key=score, reverse=True) if score((_, w)) >= 0]
 
 
 def _document_frequency(sentences: List[str]) -> Dict[str, int]:
@@ -78,9 +84,9 @@ def make_cloze_questions(content: str, num_questions: int = 5, seed: Optional[in
     doc_freq = _document_frequency(sentences)
     items = []
     for sentence in sentences:
-        term = _key_term(sentence, doc_freq)
-        if term:
-            items.append((sentence, term))
+        terms = _key_terms(sentence, doc_freq)
+        if terms:
+            items.append((sentence, terms))
     # Wrong options come from the other subject terms of the material: the
     # blanked words plus the most frequent remaining ones.
     surface = {}
@@ -89,17 +95,25 @@ def make_cloze_questions(content: str, num_questions: int = 5, seed: Optional[in
             w = w.strip("-/")
             if w.lower() not in STOPWORDS and len(w) >= 4 and doc_freq.get(_stem(w), 0) >= 2:
                 surface.setdefault(_stem(w), w.lower())
-    pool = {t for _, t in items} | set(sorted(surface.values(), key=lambda w: -doc_freq[_stem(w)])[:12])
+    pool = {ts[0] for _, ts in items} | set(sorted(surface.values(), key=lambda w: -doc_freq[_stem(w)])[:12])
+    if len({_stem(t) for t in pool}) < 6:
+        # Short material (a few lines of notes): fill up with its longer words.
+        extra = sorted({t for _, ts in items for t in ts if len(t) >= 5}, key=lambda t: (-len(t), t))
+        pool |= set(extra[:12])
     terms = sorted(pool, key=lambda t: (-doc_freq.get(_stem(t), 1), t.lower(), t))
 
     questions = []
     used = set()
-    for sentence, term in items:
+    for sentence, ranked in items:
+        # Ask about the best word that hasn't been asked about yet.
+        term = next((t for t in ranked if _stem(t) not in used), None)
+        if term is None:
+            continue
         distractors, stems = [], {_stem(term)}
         for t in terms:                      # no two options that are forms of one word
             if _stem(t) not in stems:
                 distractors.append(t); stems.add(_stem(t))
-        if len(distractors) < 3 or _stem(term) in used:
+        if len(distractors) < 3:
             continue
         used.add(_stem(term))
         # Wrong answers that look like the right one (same capitalisation,

@@ -15,6 +15,7 @@ from typing import Dict, List
 from dotenv import load_dotenv
 from rich.console import Console
 from rich.panel import Panel
+from rich.markup import escape
 from rich.table import Table
 from rich.rule import Rule
 from rich.prompt import Prompt
@@ -32,6 +33,7 @@ from src.syllabus_parser import SyllabusParser
 from src.quiz_generator import QuizGenerator
 from src.progress_dashboard import ProgressDashboard
 from src.activity_log import ActivityLog
+from src.topic_notes import TopicNotes
 from src.goals_manager import GoalsManager
 from src.platform_integrator import PlatformIntegrator
 from src.bookmark_manager import BookmarkManager
@@ -60,6 +62,7 @@ class SyllaboMain:
         self.spaced_repetition = SpacedRepetitionEngine()
         self.quiz_generator = QuizGenerator(self.ai_client, self.db)
         self.activity_log = ActivityLog()
+        self.topic_notes = TopicNotes()
         self.progress_dashboard = ProgressDashboard(self.db, self.spaced_repetition, self.activity_log)
         self.goals_manager = GoalsManager(self.db, activity=self.activity_log, spaced_repetition=self.spaced_repetition)
         self.platform_integrator = PlatformIntegrator()
@@ -1192,9 +1195,15 @@ class SyllaboMain:
         if hasattr(args, 'topic') and args.topic:
             # Generate quiz for specific topic
             num_questions = getattr(args, 'num_questions', 5)
-            
-            with self.console.status("[bright_cyan]Generating quiz..."):
-                quiz_data = await self.quiz_generator.generate_quiz(args.topic, num_questions)
+            notes = self.topic_notes.text(args.topic)
+
+            if notes:
+                # Your own notes beat a quiz on the bare topic name, and work offline.
+                with self.console.status("[bright_cyan]Generating quiz from your notes..."):
+                    quiz_data = await self.quiz_generator.generate_quiz_from_content(notes, args.topic, num_questions)
+            else:
+                with self.console.status("[bright_cyan]Generating quiz..."):
+                    quiz_data = await self.quiz_generator.generate_quiz(args.topic, num_questions)
             
             if quiz_data:
                 await self._take_quiz(quiz_data, print_only=getattr(args, 'print', False))
@@ -2346,6 +2355,64 @@ For detailed help on any command, use:
         path = ExportSystem().export_all_topics(topics_videos, args.format, filename)
         self.console.print(f"[green]Exported {len(topics_videos)} topics and {video_count} videos to {path}[/green]")
 
+    async def _handle_notes_command(self, args):
+        """notes add|show|list|delete|export"""
+        notes = self.topic_notes
+        action = getattr(args, 'action', None)
+        if action == 'add':
+            text = args.text or ""
+            if args.file:
+                if not os.path.exists(args.file):
+                    self.console.print(f"[bright_red]File not found: {args.file}[/bright_red]")
+                    return
+                text = self.syllabus_parser.load_from_file(args.file)
+            if not text.strip():
+                self.console.print("[yellow]Give the note with --text or --file.[/yellow]")
+                return
+            count = notes.add(args.topic, text)
+            self.console.print(f"[bright_green]Saved. '{args.topic}' has {count} note{'s' if count != 1 else ''}.[/bright_green]")
+            if count == 1:
+                self.console.print(f"[dim]Quiz yourself on it: python main.py quiz --topic \"{args.topic}\"[/dim]")
+        elif action == 'show':
+            entries = notes.get(args.topic)
+            if not entries:
+                self.console.print(f"[yellow]No notes for '{args.topic}'.[/yellow]")
+                return
+            for i, entry in enumerate(entries, 1):
+                self.console.print(Panel(escape(entry['text']), title=f"{i}", subtitle=entry.get('added', '')[:16].replace('T', ' '),
+                                         title_align='left', border_style='bright_cyan'))
+        elif action == 'list':
+            topics = notes.topics()
+            if not topics:
+                self.console.print('[yellow]No notes yet. Add one: python main.py notes add --topic "Graphs" --text "..."[/yellow]')
+                return
+            table = Table(title="Notes", border_style="bright_cyan")
+            table.add_column("Topic", style="bright_white")
+            table.add_column("Notes", justify="right")
+            table.add_column("Last added")
+            for t in topics:
+                table.add_row(escape(t['topic']), str(t['count']), t['last'][:16].replace('T', ' '))
+            self.console.print(table)
+        elif action == 'delete':
+            if notes.delete(args.topic, args.number):
+                what = f"note {args.number}" if args.number else "all notes"
+                self.console.print(f"[bright_green]Deleted {what} for '{args.topic}'.[/bright_green]")
+            else:
+                self.console.print(f"[yellow]Nothing to delete for '{args.topic}'{f' (number {args.number})' if args.number else ''}.[/yellow]")
+        elif action == 'export':
+            markdown = notes.to_markdown(args.topic)
+            if not markdown:
+                self.console.print("[yellow]No notes to export.[/yellow]")
+                return
+            if args.out:
+                with open(args.out, 'w', encoding='utf-8') as f:
+                    f.write(markdown)
+                self.console.print(f"[bright_green]Wrote {args.out}[/bright_green]")
+            else:
+                print(markdown)
+        else:
+            self.console.print("Use: notes add | show | list | delete | export (python main.py notes -h)")
+
     async def _handle_plan_command(self, args):
         """Spread a syllabus's topics over the days before an exam (`plan`)."""
         from src.study_plan import build_plan, plan_to_ics
@@ -2483,6 +2550,8 @@ async def main():
             await app._handle_export_command(args)
         elif args.command == 'plan':
             await app._handle_plan_command(args)
+        elif args.command == 'notes':
+            await app._handle_notes_command(args)
         elif args.command == 'ai-status':
             await app._handle_ai_status_command(args)
         elif args.command == 'interactive':
