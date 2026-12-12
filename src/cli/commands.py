@@ -343,7 +343,7 @@ def create_parser():
     notes_sub = notes_parser.add_subparsers(dest='action', help='Notes actions')
     add_notes = notes_sub.add_parser('add', help='Add a note to a topic')
     add_notes.add_argument('--topic', required=True, help='Topic name')
-    add_notes.add_argument('--text', help='The note (or use --file)')
+    add_notes.add_argument('--text', help='The note (or use --file, or pipe it in)')
     add_notes.add_argument('--file', help='Read the note from a file (text, PDF, DOCX)')
     show_notes = notes_sub.add_parser('show', help="Show a topic's notes")
     show_notes.add_argument('--topic', required=True, help='Topic name')

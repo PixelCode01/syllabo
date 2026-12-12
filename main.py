@@ -2390,8 +2390,10 @@ For detailed help on any command, use:
                     self.console.print(f"[bright_red]File not found: {args.file}[/bright_red]")
                     return
                 text = self.syllabus_parser.load_from_file(args.file)
+            elif not text and not sys.stdin.isatty():
+                text = sys.stdin.read()  # cat lecture.txt | python main.py notes add --topic ...
             if not text.strip():
-                self.console.print("[yellow]Give the note with --text or --file.[/yellow]")
+                self.console.print("[yellow]Give the note with --text or --file, or pipe it in.[/yellow]")
                 return
             count = notes.add(args.topic, text)
             self.console.print(f"[bright_green]Saved. '{args.topic}' has {count} note{'s' if count != 1 else ''}.[/bright_green]")
