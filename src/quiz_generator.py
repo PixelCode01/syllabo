@@ -6,6 +6,9 @@ from .ai_client import AIClient
 from .database import SyllaboDatabase
 from .logger import SyllaboLogger
 
+from .cloze import NO_AI_MESSAGE, make_cloze_questions
+
+
 class QuizGenerator:
     """Generate interactive quizzes from video content and notes"""
     
@@ -14,14 +17,39 @@ class QuizGenerator:
         self.db = db or SyllaboDatabase()
         self.logger = SyllaboLogger("quiz_generator")
     
-    async def generate_quiz_from_content(self, content: str, topic: str, 
+    def _quiz(self, topic: str, questions: List[Dict], content: str = "", error: str = "") -> Dict:
+        quiz = {
+            "title": f"Quiz: {topic}",
+            "topic": topic,
+            "questions": questions,
+            "created_at": datetime.now().isoformat(),
+            "difficulty": self._assess_difficulty(content) if content else "intermediate",
+        }
+        if error:
+            quiz["error"] = error
+        return quiz
+
+    def _cloze_quiz(self, content: str, topic: str, num_questions: int) -> Dict:
+        questions = make_cloze_questions(content, num_questions)
+        if questions:
+            return self._quiz(topic, questions, content)
+        return self._quiz(topic, [], content, "That material is too short to build questions from. "
+                                             "Use a longer text, or set a Gemini key.")
+
+    async def generate_quiz_from_content(self, content: str, topic: str,
                                        num_questions: int = 5) -> Dict:
-        """Generate quiz questions from content using intelligent analysis"""
+        """Generate quiz questions from study material.
+
+        With a Gemini key the model writes the questions. Without one, or if
+        the model's answer can't be used, the questions are fill-in-the-blank
+        ones built from the material itself. It used to make up placeholder
+        questions with options like "Option A".
+        """
         if not content or len(content.strip()) < 10:
-            self.logger.warning("Content too short, using template-based generation")
-            return self._generate_template_quiz(topic, num_questions, content)
-        
-        # Try AI first, then fallback to template-based generation
+            return self._quiz(topic, [], error="There's no material to build a quiz from.")
+        if not getattr(self.ai_client, "use_gemini", False):
+            return self._cloze_quiz(content, topic, num_questions)
+
         try:
             prompt = f"""Create {num_questions} quiz questions based on this specific content: "{content}"
 
@@ -84,179 +112,11 @@ Requirements:
                         self.logger.error(f"JSON parsing error: {je}")
                         self.logger.debug(f"Problematic JSON content: {json_content[:200]}...")
                 
-                # If JSON parsing fails, try to extract questions from text
-                self.logger.warning("JSON parsing failed, attempting text extraction")
-                extracted_quiz = self._extract_quiz_from_text(response, topic, num_questions)
-                if extracted_quiz:
-                    return extracted_quiz
-                
                 raise ValueError("Could not parse AI response")
-                
+
         except Exception as e:
             self.logger.error(f"AI quiz generation failed: {e}")
-            # Fallback to template-based generation
-            return self._generate_template_quiz(topic, num_questions, content)
-    
-    def _generate_template_quiz(self, topic: str, num_questions: int, content: str = "") -> Dict:
-        """Generate quiz using predefined templates and content analysis"""
-        # Educational quiz templates organized by topic
-        quiz_templates = {
-            'python programming': [
-                {
-                    "question": "What is the correct way to define a function in Python?",
-                    "type": "multiple_choice",
-                    "options": ["function myFunc():", "def myFunc():", "define myFunc():", "func myFunc():"],
-                    "correct_answer": 1,
-                    "explanation": "In Python, functions are defined using the 'def' keyword followed by the function name and parentheses."
-                },
-                {
-                    "question": "Python is an interpreted language.",
-                    "type": "true_false",
-                    "correct_answer": True,
-                    "explanation": "Python is indeed an interpreted language, meaning code is executed line by line at runtime."
-                },
-                {
-                    "question": "What data type is used to store a sequence of characters in Python?",
-                    "type": "short_answer",
-                    "correct_answer": "string str",
-                    "explanation": "Strings (str) are used to store sequences of characters in Python."
-                },
-                {
-                    "question": "Which of the following is used to create a list in Python?",
-                    "type": "multiple_choice",
-                    "options": ["()", "[]", "{}", "<>"],
-                    "correct_answer": 1,
-                    "explanation": "Square brackets [] are used to create lists in Python."
-                },
-                {
-                    "question": "Python uses indentation to define code blocks.",
-                    "type": "true_false",
-                    "correct_answer": True,
-                    "explanation": "Python uses indentation (whitespace) to define code blocks instead of curly braces."
-                }
-            ],
-            'machine learning': [
-                {
-                    "question": "What is supervised learning?",
-                    "type": "multiple_choice",
-                    "options": ["Learning without labeled data", "Learning with labeled training data", "Learning by trial and error", "Learning from rewards"],
-                    "correct_answer": 1,
-                    "explanation": "Supervised learning uses labeled training data to learn patterns and make predictions."
-                },
-                {
-                    "question": "Overfitting occurs when a model performs well on training data but poorly on new data.",
-                    "type": "true_false",
-                    "correct_answer": True,
-                    "explanation": "Overfitting happens when a model learns the training data too well and fails to generalize to new data."
-                },
-                {
-                    "question": "What algorithm is commonly used for classification problems?",
-                    "type": "short_answer",
-                    "correct_answer": "decision tree random forest svm logistic regression",
-                    "explanation": "Common classification algorithms include decision trees, random forests, SVM, and logistic regression."
-                },
-                {
-                    "question": "Which type of learning uses rewards and punishments?",
-                    "type": "multiple_choice",
-                    "options": ["Supervised learning", "Unsupervised learning", "Reinforcement learning", "Semi-supervised learning"],
-                    "correct_answer": 2,
-                    "explanation": "Reinforcement learning uses rewards and punishments to learn optimal actions."
-                },
-                {
-                    "question": "Feature engineering is important in machine learning.",
-                    "type": "true_false",
-                    "correct_answer": True,
-                    "explanation": "Feature engineering helps improve model performance by creating better input features."
-                }
-            ],
-            'data science': [
-                {
-                    "question": "What is the first step in the data science process?",
-                    "type": "multiple_choice",
-                    "options": ["Data modeling", "Data collection", "Data visualization", "Data cleaning"],
-                    "correct_answer": 1,
-                    "explanation": "Data collection is typically the first step in the data science process."
-                },
-                {
-                    "question": "Data visualization is only used at the end of data analysis.",
-                    "type": "true_false",
-                    "correct_answer": False,
-                    "explanation": "Data visualization is used throughout the data science process for exploration, analysis, and communication."
-                }
-            ],
-            'pandas': [
-                {
-                    "question": "What is the primary data structure in pandas?",
-                    "type": "multiple_choice",
-                    "options": ["Array", "DataFrame", "List", "Dictionary"],
-                    "correct_answer": 1,
-                    "explanation": "DataFrame is the primary two-dimensional data structure in pandas."
-                },
-                {
-                    "question": "Pandas can only work with numerical data.",
-                    "type": "true_false",
-                    "correct_answer": False,
-                    "explanation": "Pandas can work with various data types including numerical, text, dates, and categorical data."
-                }
-            ],
-            'numpy': [
-                {
-                    "question": "What is the main data structure in NumPy?",
-                    "type": "multiple_choice",
-                    "options": ["List", "Array", "DataFrame", "Matrix"],
-                    "correct_answer": 1,
-                    "explanation": "NumPy's main data structure is the ndarray (N-dimensional array)."
-                },
-                {
-                    "question": "NumPy arrays are faster than Python lists for numerical operations.",
-                    "type": "true_false",
-                    "correct_answer": True,
-                    "explanation": "NumPy arrays are implemented in C and are much faster than Python lists for numerical computations."
-                }
-            ]
-        }
-        
-        # Find matching questions based on both content and topic
-        content_lower = content.lower() if content else ""
-        topic_lower = topic.lower()
-        search_text = f"{content_lower} {topic_lower}".strip()
-        selected_questions = []
-        
-        # Look for exact or partial matches in content first, then topic
-        for template_topic, questions in quiz_templates.items():
-            # Check if template topic matches the content or topic
-            if (template_topic in search_text or 
-                any(word in search_text for word in template_topic.split())):
-                selected_questions.extend(questions)
-                break  # Use first match to avoid mixing different topics
-        
-        # If no specific match, try broader keyword matching
-        if not selected_questions:
-            for template_topic, questions in quiz_templates.items():
-                topic_keywords = template_topic.split()
-                if any(keyword in search_text for keyword in topic_keywords):
-                    selected_questions.extend(questions)
-                    break
-        
-        # If still no match, create content-specific questions
-        if not selected_questions:
-            selected_questions = self._create_content_based_questions(content, topic, num_questions)
-        
-        # Select random questions up to the requested number
-        if len(selected_questions) > num_questions:
-            selected_questions = random.sample(selected_questions, num_questions)
-        else:
-            selected_questions = selected_questions[:num_questions]
-        
-        quiz = {
-            "title": f"Quiz: {topic}",
-            "topic": topic,
-            "questions": selected_questions,
-            "created_at": datetime.now().isoformat(),
-            "difficulty": self._assess_difficulty(content or topic)
-        }
-        
-        return quiz
+        return self._cloze_quiz(content, topic, num_questions)
     
     def take_quiz(self, quiz: Dict) -> Dict:
         """Interactive quiz taking session"""
@@ -315,26 +175,13 @@ Requirements:
         return results
     
     async def generate_quiz(self, topic_name: str, num_questions: int = 5) -> Dict:
-        """Generate a quiz for a specific topic"""
-        try:
-            # Get topic content from database or use topic name
-            content = f"Generate quiz questions about {topic_name}"
-            return await self.generate_quiz_from_content(content, topic_name, num_questions)
-        except Exception as e:
-            self.logger.error(f"Failed to generate quiz for {topic_name}: {e}")
-            return {
-                "title": f"Quiz: {topic_name}",
-                "topic": topic_name,
-                "questions": [
-                    {
-                        "question": f"What is the main concept of {topic_name}?",
-                        "type": "multiple_choice",
-                        "options": ["Option A", "Option B", "Option C", "Option D"],
-                        "correct_answer": 0,
-                        "explanation": "This is a sample question."
-                    }
-                ]
-            }
+        """Generate a quiz about a topic name. Needs a model; there's no material to quote."""
+        if not getattr(self.ai_client, "use_gemini", False):
+            return self._quiz(topic_name, [], error=NO_AI_MESSAGE)
+        quiz = await self.generate_quiz_from_content(f"the topic {topic_name}", topic_name, num_questions)
+        if not quiz.get("questions"):
+            quiz["error"] = "Gemini didn't return usable questions. Try again, or use --content-file."
+        return quiz
     
     def _assess_difficulty(self, content: str) -> str:
         """Assess content difficulty level"""
@@ -414,121 +261,6 @@ Requirements:
             return cleaned
         
         return None
-    
-    def _extract_quiz_from_text(self, response: str, topic: str, num_questions: int) -> Dict:
-        """Extract quiz questions from plain text response when JSON parsing fails"""
-        import re
-        
-        questions = []
-        
-        # Look for question patterns in the text
-        question_patterns = [
-            r'(?:Question \d+:|Q\d+:|\d+\.)\s*(.+?)(?=Question \d+:|Q\d+:|\d+\.|$)',
-            r'(.+\?)',  # Lines ending with question marks
-        ]
-        
-        for pattern in question_patterns:
-            matches = re.findall(pattern, response, re.DOTALL | re.IGNORECASE)
-            for match in matches:
-                question_text = match.strip()
-                if len(question_text) > 10 and '?' in question_text:
-                    # Create a simple multiple choice question
-                    question = {
-                        "question": question_text,
-                        "type": "multiple_choice",
-                        "options": ["Option A", "Option B", "Option C", "Option D"],
-                        "correct_answer": 0,
-                        "explanation": "This question was extracted from AI response text."
-                    }
-                    questions.append(question)
-                    
-                    if len(questions) >= num_questions:
-                        break
-            
-            if questions:
-                break
-        
-        # If no questions found, create template questions
-        if not questions:
-            self.logger.warning("No questions extracted from text, using template")
-            return self._generate_template_quiz(topic, num_questions, response)
-        
-        return {
-            "title": f"Quiz: {topic}",
-            "topic": topic,
-            "questions": questions[:num_questions],
-            "created_at": datetime.now().isoformat(),
-            "difficulty": self._assess_difficulty(response)
-        }
-    
-    def _create_content_based_questions(self, content: str, topic: str, num_questions: int) -> List[Dict]:
-        """Create questions based on the actual content provided"""
-        questions = []
-        content_lower = content.lower() if content else ""
-        
-        # Analyze content for specific technologies/concepts
-        if "pandas" in content_lower:
-            questions.extend([
-                {
-                    "question": "What is pandas primarily used for in Python?",
-                    "type": "multiple_choice",
-                    "options": ["Data analysis and manipulation", "Web development", "Game development", "Mobile app development"],
-                    "correct_answer": 0,
-                    "explanation": "Pandas is a powerful library for data analysis and manipulation in Python."
-                },
-                {
-                    "question": "Pandas DataFrames can handle multiple data types in different columns.",
-                    "type": "true_false",
-                    "correct_answer": True,
-                    "explanation": "DataFrames can store different data types (integers, floats, strings, etc.) in different columns."
-                }
-            ])
-        elif "numpy" in content_lower:
-            questions.extend([
-                {
-                    "question": "What does NumPy primarily provide for Python?",
-                    "type": "multiple_choice",
-                    "options": ["Web frameworks", "Numerical computing capabilities", "Database connections", "GUI development"],
-                    "correct_answer": 1,
-                    "explanation": "NumPy provides powerful numerical computing capabilities with efficient array operations."
-                }
-            ])
-        elif "python" in content_lower:
-            questions.extend([
-                {
-                    "question": "Python is known for its readability and simplicity.",
-                    "type": "true_false",
-                    "correct_answer": True,
-                    "explanation": "Python's syntax is designed to be readable and straightforward, making it beginner-friendly."
-                },
-                {
-                    "question": "What type of programming language is Python?",
-                    "type": "multiple_choice",
-                    "options": ["Compiled only", "Interpreted", "Assembly", "Machine code"],
-                    "correct_answer": 1,
-                    "explanation": "Python is an interpreted language, meaning code is executed line by line at runtime."
-                }
-            ])
-        
-        # If no specific content match, create generic but relevant questions
-        if not questions:
-            questions = [
-                {
-                    "question": f"What is the main focus when studying {content or topic}?",
-                    "type": "multiple_choice",
-                    "options": ["Understanding core concepts", "Memorizing syntax only", "Avoiding practice", "Skipping documentation"],
-                    "correct_answer": 0,
-                    "explanation": f"Understanding core concepts is essential when learning {content or topic}."
-                },
-                {
-                    "question": f"Practical experience is important when learning {content or topic}.",
-                    "type": "true_false",
-                    "correct_answer": True,
-                    "explanation": f"Hands-on practice helps solidify understanding of {content or topic}."
-                }
-            ]
-        
-        return questions[:num_questions]
     
     def _check_short_answer(self, user_answer: str, correct_answer: str) -> bool:
         """Check if short answer is approximately correct"""
