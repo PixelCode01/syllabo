@@ -51,7 +51,7 @@ The setup wizard only appears when you run Syllabo in a terminal. It's skipped
 when input is piped (scripts, CI), when `GEMINI_API_KEY` is already set, or
 when `SYLLABO_SKIP_SETUP=1`.
 
-There's also a Docker setup: `docker compose --profile app run --rm syllabo`.
+There's also a Docker setup: `docker compose run --rm syllabo`.
 See [docs/SETUP.md](docs/SETUP.md) for Docker, building binaries and releases.
 
 ## Command line

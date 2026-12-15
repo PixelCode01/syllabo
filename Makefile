@@ -26,7 +26,7 @@ else
 endif
 
 docker-run:
-	docker compose --profile app run --rm syllabo
+	docker compose run --rm syllabo
 
 clean:
 	rm -rf build dist release .pytest_cache
