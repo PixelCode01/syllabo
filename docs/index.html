@@ -1,403 +1,65 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Syllabo - AI-Powered Learning Assistant</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 20px;
-        }
-
-        header {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            padding: 1rem 0;
-            position: fixed;
-            width: 100%;
-            top: 0;
-            z-index: 1000;
-        }
-
-        nav {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .logo {
-            font-size: 1.8rem;
-            font-weight: bold;
-            color: white;
-        }
-
-        .nav-links {
-            display: flex;
-            list-style: none;
-            gap: 2rem;
-        }
-
-        .nav-links a {
-            color: white;
-            text-decoration: none;
-            transition: opacity 0.3s;
-        }
-
-        .nav-links a:hover {
-            opacity: 0.8;
-        }
-
-        .hero {
-            padding: 120px 0 80px;
-            text-align: center;
-            color: white;
-        }
-
-        .hero h1 {
-            font-size: 3.5rem;
-            margin-bottom: 1rem;
-            font-weight: 700;
-        }
-
-        .hero p {
-            font-size: 1.3rem;
-            margin-bottom: 2rem;
-            opacity: 0.9;
-        }
-
-        .cta-buttons {
-            display: flex;
-            gap: 1rem;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-
-        .btn {
-            padding: 12px 30px;
-            border: none;
-            border-radius: 50px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            text-decoration: none;
-            transition: all 0.3s;
-            cursor: pointer;
-            display: inline-block;
-        }
-
-        .btn-primary {
-            background: white;
-            color: #667eea;
-        }
-
-        .btn-secondary {
-            background: transparent;
-            color: white;
-            border: 2px solid white;
-        }
-
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-        }
-
-        .features {
-            background: white;
-            padding: 80px 0;
-        }
-
-        .features h2 {
-            text-align: center;
-            font-size: 2.5rem;
-            margin-bottom: 3rem;
-            color: #333;
-        }
-
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-        }
-
-        .feature-card {
-            background: #f8f9fa;
-            padding: 2rem;
-            border-radius: 15px;
-            text-align: center;
-            transition: transform 0.3s;
-        }
-
-        .feature-card:hover {
-            transform: translateY(-5px);
-        }
-
-        .feature-icon {
-            font-size: 3rem;
-            margin-bottom: 1rem;
-        }
-
-        .installation {
-            background: #f8f9fa;
-            padding: 80px 0;
-        }
-
-        .installation h2 {
-            text-align: center;
-            font-size: 2.5rem;
-            margin-bottom: 3rem;
-        }
-
-        .install-options {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-            gap: 2rem;
-            margin-bottom: 3rem;
-        }
-
-        .install-card {
-            background: white;
-            padding: 2rem;
-            border-radius: 15px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-        }
-
-        .install-card h3 {
-            color: #667eea;
-            margin-bottom: 1rem;
-        }
-
-        .code-block {
-            background: #2d3748;
-            color: #e2e8f0;
-            padding: 1rem;
-            border-radius: 8px;
-            margin: 1rem 0;
-            overflow-x: auto;
-        }
-
-        .download-section {
-            text-align: center;
-            margin-top: 3rem;
-        }
-
-        .download-buttons {
-            display: flex;
-            gap: 1rem;
-            justify-content: center;
-            flex-wrap: wrap;
-            margin-top: 2rem;
-        }
-
-        .download-btn {
-            background: #667eea;
-            color: white;
-            padding: 15px 25px;
-            border-radius: 8px;
-            text-decoration: none;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-
-        .download-btn:hover {
-            background: #5a67d8;
-            transform: translateY(-2px);
-        }
-
-        footer {
-            background: #2d3748;
-            color: white;
-            text-align: center;
-            padding: 2rem 0;
-        }
-
-        @media (max-width: 768px) {
-            .hero h1 {
-                font-size: 2.5rem;
-            }
-
-            .nav-links {
-                display: none;
-            }
-
-            .cta-buttons {
-                flex-direction: column;
-                align-items: center;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Syllabo – turn a syllabus into a study plan</title>
+<meta name="description" content="Terminal app that extracts topics from a course syllabus, finds videos for each one, makes quizzes and schedules spaced-repetition reviews.">
+<style>
+  :root { --ink: #1d1f24; --muted: #5c6270; --line: #e4e6eb; --accent: #2f6fdf; --code: #f4f5f7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 24px 80px; }
+  h1 { font-size: 2.4rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.2rem; margin: 48px 0 12px; }
+  .tagline { color: var(--muted); font-size: 1.15rem; margin: 0 0 28px; }
+  a { color: var(--accent); }
+  .buttons a { display: inline-block; margin: 0 8px 8px 0; padding: 9px 16px; border-radius: 6px;
+               border: 1px solid var(--accent); text-decoration: none; font-weight: 600; }
+  .buttons a.primary { background: var(--accent); color: #fff; }
+  pre { background: var(--code); padding: 14px 16px; border-radius: 6px; overflow-x: auto; font-size: 14px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  ul { padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+</style>
 </head>
-
 <body>
-    <header>
-        <nav class="container">
-            <div class="logo">Syllabo</div>
-            <ul class="nav-links">
-                <li><a href="#features">Features</a></li>
-                <li><a href="#installation">Installation</a></li>
-                <li><a href="#download">Download</a></li>
-                <li><a href="https://github.com/PixelCode01/syllabo">GitHub</a></li>
-            </ul>
-        </nav>
-    </header>
+<main>
+  <h1>Syllabo</h1>
+  <p class="tagline">Give it your course syllabus, get back topics, videos, quizzes and a review schedule.</p>
 
-    <section class="hero">
-        <div class="container">
-            <h1>Syllabo</h1>
-            <p>AI-Powered Learning Assistant for Students</p>
-            <p>Analyze syllabi, generate quizzes, track progress, and discover educational resources</p>
-            <div class="cta-buttons">
-                <a href="https://github.com/PixelCode01/syllabo" class="btn btn-primary">View on GitHub</a>
-                <a href="#installation" class="btn btn-secondary">Get Started</a>
-            </div>
-        </div>
-    </section>
+  <p class="buttons">
+    <a class="primary" href="https://github.com/PixelCode01/syllabo/releases/latest">Download</a>
+    <a href="https://github.com/PixelCode01/syllabo">Source on GitHub</a>
+  </p>
 
-    <section id="features" class="features">
-        <div class="container">
-            <h2>Powerful Learning Features</h2>
-            <div class="features-grid">
-                <div class="feature-card">
-                    <div class="feature-icon">📚</div>
-                    <h3>Syllabus Analysis</h3>
-                    <p>Upload PDF or text syllabi to automatically extract topics and create study plans</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">🧠</div>
-                    <h3>AI-Generated Quizzes</h3>
-                    <p>Create practice questions from topics, syllabus content, or any text material</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">📊</div>
-                    <h3>Progress Tracking</h3>
-                    <p>Visual dashboards to monitor your learning progress and study analytics</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">🎯</div>
-                    <h3>Study Goals</h3>
-                    <p>Set and track daily, weekly, and milestone-based learning objectives</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">🔄</div>
-                    <h3>Spaced Repetition</h3>
-                    <p>Review topics at optimal intervals for better long-term retention</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">🎥</div>
-                    <h3>Resource Discovery</h3>
-                    <p>Find relevant YouTube videos, courses, and educational materials</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">⏱️</div>
-                    <h3>Study Sessions</h3>
-                    <p>Built-in Pomodoro timer for focused study sessions</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">🔖</div>
-                    <h3>Smart Bookmarks</h3>
-                    <p>Save video timestamps and add personal notes to resources</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">🌐</div>
-                    <h3>Multi-Platform Search</h3>
-                    <p>Search across YouTube, Coursera, Udemy, and other learning platforms</p>
-                </div>
-            </div>
-        </div>
-    </section>
+  <h2>What it does</h2>
+  <ul>
+    <li>Reads a PDF or text syllabus and splits it into topics and subtopics.</li>
+    <li>Finds YouTube videos and playlists for each topic and ranks them by how well they cover it.</li>
+    <li>Generates practice quizzes and keeps track of the topics you get wrong.</li>
+    <li>Schedules reviews with spaced repetition (1, 3, 5, 11, 25, 44, 88 days).</li>
+    <li>Pomodoro sessions, goals, bookmarks with timestamps, export to CSV/HTML/Markdown.</li>
+  </ul>
 
-    <section id="installation" class="installation">
-        <div class="container">
-            <h2>Get Started</h2>
-            <div class="install-options">
-                <div class="install-card">
-                    <h3>🐳 Docker (Recommended)</h3>
-                    <p>The easiest way to run Syllabo with consistent behavior across systems.</p>
-                    <div class="code-block">
-                        git clone https://github.com/PixelCode01/syllabo.git
-                        cd syllabo
-                        ./docker-setup.sh # or docker-setup.bat on Windows
-                        make run
-                    </div>
-                </div>
+  <h2>Quick start</h2>
+  <p>Download the binary for your OS from the releases page, or run from source:</p>
+<pre><code>git clone https://github.com/PixelCode01/syllabo.git
+cd syllabo
+pip install -r requirements.txt
+python main.py</code></pre>
 
-                <div class="install-card">
-                    <h3>📦 Standalone Executable</h3>
-                    <p>Pre-built executables will be available in future releases.</p>
-                    <div class="code-block">
-                        # Coming soon - standalone executables
-                        # Will be available for Windows, Linux, and macOS
-                        # No installation required - just download and run
-                    </div>
-                </div>
+  <p>Or straight from the command line:</p>
+<pre><code>python main.py analyze --file syllabus.pdf --search-videos --add-to-review
+python main.py quiz --topic "Operating Systems" --num-questions 10
+python main.py review due</code></pre>
 
-                <div class="install-card">
-                    <h3>🐍 Python Installation</h3>
-                    <p>Install from source for development or customization.</p>
-                    <div class="code-block">
-                        git clone https://github.com/PixelCode01/syllabo.git
-                        cd syllabo
-                        pip install -r requirements.txt
-                        python main.py interactive
-                    </div>
-                </div>
+  <p>No API keys are needed. Adding a free Gemini key improves topic extraction and quiz quality.
+     See the <a href="https://github.com/PixelCode01/syllabo#readme">README</a> and
+     <a href="https://github.com/PixelCode01/syllabo/blob/main/docs/SETUP.md">setup notes</a>.</p>
 
-
-            </div>
-
-            <div class="download-section" id="download">
-                <h3>Get Started</h3>
-                <p>Choose your preferred installation method:</p>
-                <div class="download-buttons">
-                    <a href="https://github.com/PixelCode01/syllabo" class="download-btn">
-                        View on GitHub
-                    </a>
-                    <a href="#installation" class="download-btn">
-                        Installation Guide
-                    </a>
-                    <a href="https://github.com/PixelCode01/syllabo/releases" class="download-btn">
-                        Releases
-                    </a>
-                </div>
-                <p style="margin-top: 1rem; color: #666;">
-                    Standalone executables will be available in future releases. Currently available via Docker and
-                    Python source.
-                </p>
-            </div>
-        </div>
-    </section>
-
-    <footer>
-        <div class="container">
-            <p>&copy; 2025 Syllabo. Open source learning assistant built with ❤️</p>
-            <p>
-                <a href="https://github.com/PixelCode01/syllabo" style="color: #667eea;">GitHub</a> |
-                <a href="https://github.com/PixelCode01/syllabo/issues" style="color: #667eea;">Issues</a> |
-                <a href="https://github.com/PixelCode01/syllabo/blob/main/README.md"
-                    style="color: #667eea;">Documentation</a>
-            </p>
-        </div>
-    </footer>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
-    <script
-        src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+  <footer>MIT licensed · <a href="https://github.com/PixelCode01/syllabo/issues">Report an issue</a></footer>
+</main>
 </body>
-
 </html>

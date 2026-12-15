@@ -187,69 +187,12 @@ jobs:
         # List final files
         ls -la *.zip *.tar.gz 2>/dev/null || echo "No release files found"
         
-    - name: Generate release notes
-      id: release_notes
-      run: |
-        cat > release_notes.md << 'EOF'
-        # Syllabo ${{ steps.version.outputs.version }} - AI-Powered Learning Assistant
-        
-        ## 🎉 What's New
-        - Enhanced video search with 70% faster performance
-        - Improved quiz generation from content
-        - Comprehensive syllabus analysis with detailed summaries
-        - First-run setup with Gemini API configuration
-        - Multi-line text input for better user experience
-        
-        ## 📦 Downloads
-        Choose the version for your operating system:
-        
-        ### Windows
-        - **syllabo-windows-${{ steps.version.outputs.version }}.zip** - Standalone executable for Windows
-        - No Python installation required
-        - Double-click `run_syllabo.bat` to start
-        
-        ### Linux
-        - **syllabo-linux-${{ steps.version.outputs.version }}.tar.gz** - Executable for Linux
-        - Run `./syllabo` to start
-        
-        ### macOS
-        - **syllabo-macos-${{ steps.version.outputs.version }}.tar.gz** - Executable for macOS
-        - Run `./syllabo` to start
-        
-        ## 🚀 Quick Start
-        1. Download the appropriate version for your OS
-        2. Extract the archive
-        3. Run the executable
-        4. Follow the first-run setup wizard
-        5. Start analyzing syllabi and generating quizzes!
-        
-        ## 🔧 Features
-        - **Syllabus Analysis**: Extract topics and find learning resources
-        - **Quiz Generation**: Create quizzes from any content
-        - **Video Search**: Find the best educational videos
-        - **Study Goals**: Track your learning progress
-        - **Spaced Repetition**: Optimize long-term retention
-        - **Multi-Platform**: Search across learning platforms
-        
-        ## 📚 Documentation
-        - [Installation Guide](INSTALLATION.md)
-        - [User Guide](README.md)
-        - [GitHub Repository](https://github.com/PixelCode01/syllabo)
-        
-        ## 🐛 Bug Reports
-        Found an issue? Please report it on [GitHub Issues](https://github.com/PixelCode01/syllabo/issues)
-        
-        ---
-        
-        **Full Changelog**: https://github.com/PixelCode01/syllabo/compare/v1.0.0...${{ steps.version.outputs.version }}
-        EOF
-        
     - name: Create GitHub Release
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@v2
       with:
         tag_name: ${{ steps.version.outputs.version }}
         name: Syllabo ${{ steps.version.outputs.version }}
-        body_path: release_notes.md
+        generate_release_notes: true
         draft: false
         prerelease: false
         files: |

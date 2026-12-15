@@ -34,3 +34,4 @@ release/
 *.swp
 .DS_Store
 Thumbs.db
+.syllabo_setup_complete
