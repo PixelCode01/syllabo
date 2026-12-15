@@ -42,27 +42,24 @@ class AIClient:
             }
         ]
         
-        # Gemini model configuration - prioritize 2.5 Pro/Flash
+        # Tried in order. gemini-pro / 1.5-flash / 2.0-flash-exp have been
+        # shut down by Google, so this now uses the current stable models.
+        # Set GEMINI_MODEL to put a specific model first.
+        model_ids = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-pro']
+        preferred = os.getenv('GEMINI_MODEL')
+        if preferred:
+            model_ids = [preferred] + [m for m in model_ids if m != preferred]
         self.gemini_models = [
             {
-                'name': 'Gemini 2.5 Pro',
-                'model': 'gemini-2.0-flash-exp',
-                'url': 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent'
-            },
-            {
-                'name': 'Gemini 2.5 Flash',
-                'model': 'gemini-1.5-flash',
-                'url': 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent'
-            },
-            {
-                'name': 'Gemini Pro',
-                'model': 'gemini-pro',
-                'url': 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent'
+                'name': model_id,
+                'model': model_id,
+                'url': f'https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent'
             }
+            for model_id in model_ids
         ]
         
         if self.use_gemini:
-            self.logger.info("Gemini API configured - will try models in priority order: 2.5 Pro -> 2.5 Flash -> Pro")
+            self.logger.info("Gemini API configured - model order: " + ", ".join(model_ids))
         else:
             active_services = [s['name'] for s in self.free_services if s['active']]
             self.logger.info(f"Using free AI services: {', '.join(active_services)}")
@@ -79,7 +76,7 @@ class AIClient:
         self.use_gemini = bool(self.gemini_key and self.gemini_key != "your_gemini_api_key_here_optional")
         
         if self.use_gemini:
-            self.logger.info("Gemini API configured - will try models in priority order: 2.5 Pro -> 2.5 Flash -> Pro")
+            self.logger.info("Gemini API configured - model order: " + ", ".join(m['model'] for m in self.gemini_models))
         else:
             active_services = [s['name'] for s in self.free_services if s['active']]
             self.logger.info(f"Using free AI services: {', '.join(active_services)}")
