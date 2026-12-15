@@ -20,27 +20,10 @@ class AIClient:
         self.cache_ttl = 3600  # 1 hour cache
         self.use_mock = False
         
-        # Multiple free AI services for fallback
-        self.free_services = [
-            {
-                'name': 'HackClub AI',
-                'url': 'https://ai.hackclub.com/chat/completions',
-                'type': 'openai_format',
-                'active': True
-            },
-            {
-                'name': 'Free GPT',
-                'url': 'https://api.pawan.krd/cosmosrp/v1/chat/completions',
-                'type': 'openai_format',
-                'active': False  # Disabled due to status 400 errors
-            },
-            {
-                'name': 'GPT4Free',
-                'url': 'https://api.g4f.icu/v1/chat/completions',
-                'type': 'openai_format',
-                'active': False  # Disabled due to status 401 errors
-            }
-        ]
+        # Keyless hosted models used when there's no Gemini key. The ones this
+        # used to list (HackClub AI and two others) now need keys or are gone,
+        # so without a Gemini key Syllabo goes straight to the offline fallback.
+        self.free_services = []
         
         # Tried in order. gemini-pro / 1.5-flash / 2.0-flash-exp have been
         # shut down by Google, so this now uses the current stable models.
@@ -61,11 +44,7 @@ class AIClient:
         if self.use_gemini:
             self.logger.info("Gemini API configured - model order: " + ", ".join(model_ids))
         else:
-            active_services = [s['name'] for s in self.free_services if s['active']]
-            self.logger.info(f"Using free AI services: {', '.join(active_services)}")
-            
-        if not self.gemini_key or self.gemini_key == "your_gemini_api_key_here_optional":
-            self.logger.info("No API key required - using free services")
+            self.logger.info("No Gemini key set - using offline text analysis")
     
     def reload_config(self):
         """Reload configuration after setup"""
@@ -78,8 +57,7 @@ class AIClient:
         if self.use_gemini:
             self.logger.info("Gemini API configured - model order: " + ", ".join(m['model'] for m in self.gemini_models))
         else:
-            active_services = [s['name'] for s in self.free_services if s['active']]
-            self.logger.info(f"Using free AI services: {', '.join(active_services)}")
+            self.logger.info("No Gemini key set - using offline text analysis")
     
     async def get_completion(self, prompt: str, use_cache: bool = True) -> str:
         if use_cache:
@@ -731,7 +709,7 @@ class AIClient:
             status.append("Gemini API: Not configured")
         
         active_free = [s['name'] for s in self.free_services if s['active']]
-        status.append(f"Free services: {', '.join(active_free)}")
+        status.append(f"Free services: {', '.join(active_free) or 'none'}")
         status.append("Intelligent fallback: Always available")
         
         return "\n".join(status)
@@ -754,9 +732,6 @@ class AIClient:
         
         headers = {"Content-Type": "application/json"}
         
-        # Some services might need specific headers
-        if service['name'] == 'Free GPT':
-            headers["Authorization"] = "Bearer pk-this-is-a-real-free-pool-token-for-everyone"
         
         try:
             response = requests.post(

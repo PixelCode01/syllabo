@@ -962,9 +962,6 @@ Respond with a simple list, one topic per line, or "None" if no additional topic
             'Gemini 2.5 Pro': 'Google Gemini 2.5 Pro (latest model)',
             'Gemini 2.5 Flash': 'Google Gemini 2.5 Flash (fast model)',
             'Gemini Pro': 'Google Gemini Pro (standard model)',
-            'HackClub AI': 'Free AI service for educational use',
-            'Free GPT': 'Community-maintained free GPT service',
-            'GPT4Free': 'Open-source free AI service',
             'Intelligent Fallback': 'Local text analysis algorithms'
         }
         
