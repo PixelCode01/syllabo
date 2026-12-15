@@ -115,32 +115,3 @@ class NotificationSystem:
         title = f"Syllabo - {milestone_type}"
         
         return self.send_notification(title, details)
-
-def install_notification_dependencies():
-    """Install notification dependencies if needed"""
-    system = platform.system().lower()
-    
-    if system == "windows":
-        try:
-            import win10toast
-            print("Windows notifications ready")
-        except ImportError:
-            print("Installing Windows notification support...")
-            os.system("pip install win10toast")
-    
-    elif system == "darwin":
-        # macOS uses built-in osascript
-        if os.system("which osascript > /dev/null 2>&1") == 0:
-            print("macOS notifications ready")
-        else:
-            print("macOS notifications not available")
-    
-    elif system == "linux":
-        # Linux uses notify-send
-        if os.system("which notify-send > /dev/null 2>&1") == 0:
-            print("Linux notifications ready")
-        else:
-            print("Install libnotify-bin for notifications: sudo apt-get install libnotify-bin")
-    
-    else:
-        print("Notifications not supported on this platform")

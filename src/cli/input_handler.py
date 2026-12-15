@@ -1,7 +1,6 @@
 import sys
 import os
 from typing import Any, Dict, List, Optional, Union, Tuple
-import inquirer
 from rich.console import Console
 from src.cli.formatting import OutputFormatter
 
@@ -121,8 +120,9 @@ class CLIInputHandler:
         if not options:
             raise ValueError("No options provided for selection")
 
-        # Use inquirer for better UX if available
+        # Use inquirer for arrow-key selection if it's installed (optional).
         try:
+            import inquirer
             questions = [
                 inquirer.List('selection',
                              message=prompt,
