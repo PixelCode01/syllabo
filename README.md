@@ -43,8 +43,8 @@ python main.py            # opens the interactive menu
 
 The first run walks you through setup. No keys are required. If you add a
 `GEMINI_API_KEY` (free from Google AI Studio) it's used for topic extraction,
-quizzes and notes; without one, Syllabo uses its offline text analysis, which
-works but is less accurate.
+quizzes and notes; without one, Syllabo reads the topics from the syllabus layout (units, weeks, bullet lists, comma-separated lists), which
+works offline but gives no descriptions.
 
 The setup wizard only appears when you run Syllabo in a terminal. It's skipped
 when input is piped (scripts, CI), when `GEMINI_API_KEY` is already set, or
