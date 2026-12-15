@@ -57,6 +57,9 @@ class SpacedRepetitionEngine:
         """Save review items to JSON file"""
         try:
             data = {name: item.to_dict() for name, item in self.items.items()}
+            directory = os.path.dirname(self.data_file)
+            if directory:
+                os.makedirs(directory, exist_ok=True)
             with open(self.data_file, 'w', encoding='utf-8') as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
         except Exception as e:
