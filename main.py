@@ -802,59 +802,104 @@ class SyllaboMain:
         self.console.print("[dim]Great job! Keep up the consistent practice.[/dim]")
     
     async def _handle_analyze_command(self, args):
-        """Handle analyze command from CLI"""
-        await self._interactive_analyze()
-    
+        """Handle analyze command from CLI.
+
+        With --file or --text it runs without prompts, so it can be scripted.
+        Without either it falls back to the interactive flow.
+        """
+        if not (getattr(args, 'file', None) or getattr(args, 'text', None)):
+            await self._interactive_analyze()
+            return
+
+        if args.file:
+            if not os.path.isfile(args.file):
+                self.console.print(f"[red]File not found: {args.file}[/red]")
+                return
+            try:
+                content = self.syllabus_parser.load_from_file(args.file)
+            except Exception as e:
+                self.console.print(f"[red]Couldn't read {args.file}: {e}[/red]")
+                return
+            title = os.path.basename(args.file)
+        else:
+            content = args.text
+            title = (content.strip().splitlines() or ["Syllabus"])[0][:60]
+
+        with self.console.status("[bright_cyan]Extracting topics..."):
+            topics = await self.syllabus_parser.extract_topics(content, self.ai_client)
+        if not topics:
+            self.console.print("[yellow]No topics found in that syllabus.[/yellow]")
+            return
+
+        syllabus_id = self.db.save_syllabus(title, content)
+        topic_ids = self.db.save_topics(syllabus_id, topics)
+
+        table = Table(title=f"{len(topics)} topics from {title}", border_style="bright_green")
+        table.add_column("#", justify="right", style="dim")
+        table.add_column("Topic", style="bright_cyan")
+        if args.print_results:
+            table.add_column("Description")
+        for i, topic in enumerate(topics, 1):
+            row = [str(i), topic['name']]
+            if args.print_results:
+                row.append(topic.get('description', ''))
+            table.add_row(*row)
+        self.console.print(table)
+        self.console.print(f"[dim]Saved as syllabus #{syllabus_id}.[/dim]")
+
+        topics_videos = {topic['name']: [] for topic in topics}
+        if args.search_videos:
+            for topic, topic_id in zip(topics, topic_ids):
+                with self.console.status(f"[bright_cyan]Finding videos for {topic['name']}..."):
+                    videos = await self.youtube_client.search_videos(topic['name'], args.max_videos)
+                topics_videos[topic['name']] = videos
+                for rank, video in enumerate(videos):
+                    if self.db.save_video(video):
+                        self.db.link_topic_video(topic_id, video['id'], float(args.max_videos - rank))
+            found = sum(len(v) for v in topics_videos.values())
+            self.console.print(f"[bright_green]Found {found} videos across {len(topics)} topics.[/bright_green]")
+
+        if args.add_to_review:
+            added = sum(1 for t in topics if self.spaced_repetition.add_topic(t['name'], t.get('description', '')))
+            self.console.print(f"[bright_green]Added {added} topics to your review schedule.[/bright_green]")
+
+        if args.save:
+            from src.export_system import ExportSystem
+            extension = {"markdown": "md"}.get(args.export_format, args.export_format)
+            safe_title = "".join(c if c.isalnum() else "_" for c in title)[:40]
+            filename = f"{safe_title}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.{extension}"
+            path = ExportSystem().export_comprehensive(topics_videos, args.export_format, filename)
+            self.console.print(f"[bright_green]Saved to {path}[/bright_green]")
+
     async def _handle_search_command(self, args):
         """Handle search command from CLI"""
-        if not args.topic:
-            self.console.print("[red]Error: Topic is required for search[/red]")
-            return
-        
         self.console.print(f"[bright_cyan]Searching for videos on: {args.topic}[/bright_cyan]")
-        
         try:
-            # Use the video analyzer to find relevant videos
-            videos = await self.video_analyzer.find_videos(args.topic, max_results=args.max_videos)
-            
-            if videos:
-                self.console.print(f"[bright_green]Found {len(videos)} videos[/bright_green]")
-                
-                # Display results in a table
-                videos_table = Table(title=f"Search Results for '{args.topic}'", border_style="bright_green")
-                videos_table.add_column("Title", style="bright_cyan", width=40)
-                videos_table.add_column("Channel", style="bright_white", width=20)
-                videos_table.add_column("Duration", style="bright_yellow", width=10)
-                videos_table.add_column("Views", style="bright_blue", width=10)
-                
-                for video in videos:
-                    videos_table.add_row(
-                        video.get('title', 'Unknown')[:37] + "..." if len(video.get('title', '')) > 40 else video.get('title', 'Unknown'),
-                        video.get('channel', 'Unknown')[:17] + "..." if len(video.get('channel', '')) > 20 else video.get('channel', 'Unknown'),
-                        video.get('duration', 'Unknown'),
-                        video.get('view_count', 'Unknown')
-                    )
-                
-                self.console.print(videos_table)
-                
-                if args.save:
-                    # Save results to file
-                    import json
-                    import os
-                    os.makedirs('exports', exist_ok=True)
-                    filename = f"exports/search_{args.topic.replace(' ', '_')}.{args.export_format}"
-                    
-                    if args.export_format == 'json':
-                        with open(filename, 'w') as f:
-                            json.dump(videos, f, indent=2)
-                    
-                    self.console.print(f"[bright_green]Results saved to {filename}[/bright_green]")
-            else:
-                self.console.print("[yellow]No videos found for this topic[/yellow]")
-                
+            videos = await self.youtube_client.search_videos(args.topic, args.max_videos)
         except Exception as e:
             self.console.print(f"[red]Search error: {e}[/red]")
-    
+            return
+
+        if not videos:
+            self.console.print("[yellow]No videos found for this topic[/yellow]")
+            return
+
+        table = Table(title=f"Search results for '{args.topic}'", border_style="bright_green")
+        table.add_column("Title", style="bright_cyan", max_width=50)
+        table.add_column("Channel", style="bright_white", max_width=24)
+        table.add_column("Link", style="bright_blue")
+        for video in videos:
+            table.add_row(video.get('title', 'Unknown'), video.get('channel', 'Unknown'),
+                          f"https://youtu.be/{video.get('id', '')}")
+        self.console.print(table)
+
+        if args.save:
+            from src.export_system import ExportSystem
+            extension = {"markdown": "md"}.get(args.export_format, args.export_format)
+            safe_topic = "".join(c if c.isalnum() else "_" for c in args.topic)[:40]
+            path = ExportSystem().export_to_file(videos, args.topic, args.export_format, f"search_{safe_topic}.{extension}")
+            self.console.print(f"[bright_green]Results saved to {path}[/bright_green]")
+
     async def _handle_review_command(self, args):
         """Handle review command from CLI"""
         if not args.review_action:
