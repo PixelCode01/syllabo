@@ -3244,9 +3244,7 @@ async def main():
     from src.setup_manager import SetupManager
     setup_manager = SetupManager()
     
-    # Don't start the interactive setup wizard just to print --help.
-    wants_help = any(arg in ('-h', '--help') for arg in sys.argv[1:])
-    if setup_manager.is_first_run() and not wants_help:
+    if setup_manager.should_run_setup(sys.argv[1:], interactive=sys.stdin.isatty()):
         setup_success = await setup_manager.run_first_time_setup()
         if not setup_success:
             print("Setup was cancelled. You can run Syllabo again to retry setup.")
