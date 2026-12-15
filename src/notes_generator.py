@@ -2,6 +2,8 @@ import asyncio
 from typing import List, Dict, Optional
 from .ai_client import AIClient
 
+from .cloze import key_sentences
+
 class NotesGenerator:
     def __init__(self, ai_client: AIClient):
         self.ai_client = ai_client
@@ -253,14 +255,9 @@ Format as questions, one per line."""
                 "Many other Python scientific libraries are built on top of NumPy."
             ]
         else:
-            # Generic notes based on content analysis
-            notes = [
-                f"This content covers fundamental concepts related to {topic}.",
-                f"Understanding {topic} requires both theoretical knowledge and practical application.",
-                f"Key terminology and definitions are important for mastering {topic}.",
-                f"Practice and repetition help reinforce {topic} concepts.",
-                f"Real-world examples demonstrate the practical applications of {topic}."
-            ]
+            # The most informative sentences from the material itself. This
+            # used to be five generic lines that said nothing about the topic.
+            notes = key_sentences(content, 6)
         
         return notes[:6]
     

@@ -56,3 +56,18 @@ def test_adaptive_fallback_builds_real_questions():
     assert q.question_type == "multiple_choice"
     assert q.options[q.correct_answer] in q.explanation
     assert engine._generate_fallback_questions("OS", 2, "") == []
+
+
+def test_key_sentences_keep_order_and_limit():
+    from src.cloze import key_sentences
+    picked = key_sentences(NOTES, 2)
+    assert len(picked) == 2
+    sentences = [s.strip() for s in NOTES.splitlines()]
+    assert sentences.index(picked[0]) < sentences.index(picked[1])
+    assert key_sentences("", 3) == []
+
+
+def test_generic_notes_come_from_the_content():
+    from src.notes_generator import NotesGenerator
+    notes = NotesGenerator.__new__(NotesGenerator)._generate_template_notes(NOTES, "Operating Systems")
+    assert notes and all(n in NOTES.replace("\n", " ") for n in notes)
