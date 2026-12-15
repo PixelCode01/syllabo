@@ -79,3 +79,14 @@ def test_search_arxiv():
     assert len(papers) == 1
     assert get.call_args.kwargs['params']['search_query'] == 'all:graphs'
     assert integrator._search_arxiv('graphs', 0) == []
+
+
+def test_platform_fallbacks_are_search_links_not_unrelated_courses():
+    import asyncio
+    from src.platform_integrator import PlatformIntegrator
+    p = PlatformIntegrator()
+    coursera = p._get_coursera_courses_from_database('linear algebra', 3)
+    assert len(coursera) == 1 and 'search?query=linear+algebra' in coursera[0]['url']
+    assert 'Python' in p._get_coursera_courses_from_database('python basics', 3)[0]['title']
+    khan = asyncio.run(p.search_khan_academy('linear algebra'))
+    assert khan[0]['type'] == 'search' and 'rating' not in khan[0]
