@@ -1,0 +1,81 @@
+from unittest import mock
+
+import requests
+
+from src.podcast_integrator import PodcastIntegrator, parse_arxiv_feed, parse_itunes_episode
+
+ARXIV_SAMPLE = b"""<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <id>http://arxiv.org/abs/1234.5678v1</id>
+    <title>Graph Neural
+      Networks: A Review</title>
+    <summary>  A survey of   GNNs. </summary>
+    <author><name>Ada Lovelace</name></author>
+    <author><name>Alan Turing</name></author>
+  </entry>
+  <entry><id>x</id><title> </title></entry>
+</feed>"""
+
+
+def test_parse_arxiv_feed():
+    papers = parse_arxiv_feed(ARXIV_SAMPLE)
+    assert papers == [{
+        'type': 'academic_paper',
+        'title': 'Graph Neural Networks: A Review',
+        'description': 'A survey of GNNs.',
+        'authors': 'Ada Lovelace, Alan Turing',
+        'url': 'http://arxiv.org/abs/1234.5678v1',
+        'source': 'arXiv',
+        'difficulty': 'advanced',
+    }]
+
+
+def test_parse_itunes_episode():
+    episode = parse_itunes_episode({
+        'trackName': 'Paging explained',
+        'collectionName': 'OS Weekly',
+        'shortDescription': 'x' * 250,
+        'trackViewUrl': 'https://podcasts.apple.com/ep',
+        'releaseDate': '2026-01-02T10:00:00Z',
+        'trackTimeMillis': 75 * 60000,
+    })
+    assert episode['title'] == 'Paging explained'
+    assert episode['podcast_name'] == 'OS Weekly'
+    assert episode['description'].endswith('...') and len(episode['description']) == 203
+    assert episode['published'] == '2026-01-02'
+    assert episode['duration'] == '1h 15m'
+    assert parse_itunes_episode({'trackName': 'a'})['duration'] == 'Unknown'
+
+
+def fake_response(json_data=None, content=b''):
+    response = mock.Mock()
+    response.json.return_value = json_data
+    response.content = content
+    response.raise_for_status.return_value = None
+    return response
+
+
+def test_search_podcasts_passes_topic_as_param():
+    integrator = PodcastIntegrator()
+    with mock.patch.object(integrator.session, 'get', return_value=fake_response(
+            {'results': [{'trackName': 'Ep 1'}, {'wrapperType': 'no-name'}]})) as get:
+        results = integrator.search_podcasts('C++ & pointers', max_results=3)
+    assert [r['title'] for r in results] == ['Ep 1']
+    assert get.call_args.kwargs['params']['term'] == 'C++ & pointers'
+    assert get.call_args.kwargs['timeout']
+
+
+def test_search_podcasts_network_error_returns_empty():
+    integrator = PodcastIntegrator()
+    with mock.patch.object(integrator.session, 'get', side_effect=requests.ConnectionError):
+        assert integrator.search_podcasts('anything') == []
+
+
+def test_search_arxiv():
+    integrator = PodcastIntegrator()
+    with mock.patch.object(integrator.session, 'get', return_value=fake_response(content=ARXIV_SAMPLE)) as get:
+        papers = integrator._search_arxiv('graphs', 2)
+    assert len(papers) == 1
+    assert get.call_args.kwargs['params']['search_query'] == 'all:graphs'
+    assert integrator._search_arxiv('graphs', 0) == []

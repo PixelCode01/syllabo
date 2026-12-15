@@ -1,9 +1,61 @@
 from typing import Dict, List, Optional
 from src.cli.input_handler import CLIInputHandler
+import xml.etree.ElementTree as ET
+
 import requests
-from bs4 import BeautifulSoup
-# feedparser removed due to compatibility issues with Python 3.13 (cgi module no longer available)
+
 from .logger import SyllaboLogger
+
+ITUNES_SEARCH_URL = 'https://itunes.apple.com/search'
+ARXIV_API_URL = 'https://export.arxiv.org/api/query'
+REQUEST_TIMEOUT = 15
+ATOM = '{http://www.w3.org/2005/Atom}'
+
+
+def _shorten(text: str, limit: int) -> str:
+    text = ' '.join((text or '').split())
+    return text[:limit] + '...' if len(text) > limit else text
+
+
+def _format_duration(millis) -> str:
+    if not isinstance(millis, (int, float)) or millis <= 0:
+        return 'Unknown'
+    minutes = round(millis / 60000)
+    return f"{minutes // 60}h {minutes % 60}m" if minutes >= 60 else f"{minutes} min"
+
+
+def parse_itunes_episode(item: Dict) -> Dict:
+    """Turn one iTunes Search API episode result into Syllabo's resource format."""
+    return {
+        'type': 'podcast',
+        'title': item.get('trackName', ''),
+        'description': _shorten(item.get('shortDescription') or item.get('description', ''), 200),
+        'podcast_name': item.get('collectionName', ''),
+        'url': item.get('trackViewUrl') or item.get('episodeUrl') or item.get('collectionViewUrl', ''),
+        'published': (item.get('releaseDate') or 'Unknown')[:10],
+        'duration': _format_duration(item.get('trackTimeMillis')),
+    }
+
+
+def parse_arxiv_feed(xml_bytes: bytes) -> List[Dict]:
+    """Parse the Atom feed returned by the arXiv API."""
+    root = ET.fromstring(xml_bytes)
+    papers = []
+    for entry in root.findall(f'{ATOM}entry'):
+        title = ' '.join((entry.findtext(f'{ATOM}title') or '').split())
+        if not title:
+            continue
+        authors = [a.findtext(f'{ATOM}name', '') for a in entry.findall(f'{ATOM}author')]
+        papers.append({
+            'type': 'academic_paper',
+            'title': title,
+            'description': _shorten(entry.findtext(f'{ATOM}summary', ''), 300),
+            'authors': ', '.join(a for a in authors if a),
+            'url': (entry.findtext(f'{ATOM}id') or '').strip(),
+            'source': 'arXiv',
+            'difficulty': 'advanced',
+        })
+    return papers
 
 class PodcastIntegrator:
     """Integrate educational podcasts and reading resources"""
@@ -16,61 +68,26 @@ class PodcastIntegrator:
         })
     
     def search_podcasts(self, topic: str, max_results: int = 5) -> List[Dict]:
-        """Search for educational podcasts on a topic"""
-        podcasts = []
-        
-        # Educational podcast feeds (curated list)
-        educational_feeds = [
-            {
-                'name': 'TED Talks Education',
-                'feed_url': 'https://feeds.feedburner.com/tedtalks_education',
-                'description': 'Educational TED Talks'
-            },
-            {
-                'name': 'Coursera Podcast',
-                'feed_url': 'https://anchor.fm/s/coursera-podcast/podcast/rss',
-                'description': 'Learning and career insights'
-            },
-            {
-                'name': 'The Learning Scientists Podcast',
-                'feed_url': 'https://feeds.buzzsprout.com/1750370.rss',
-                'description': 'Science of learning'
-            }
-        ]
-        
-                # Using mock data instead of feedparser due to compatibility issues with Python 3.13
-        self.logger.info(f"Using mock podcast data for topic: {topic}")
-        
-        for feed_info in educational_feeds:
-            # Create mock podcast entries instead of parsing real feeds
-            mock_entries = [
-                {
-                    'title': f"{topic} in Education",
-                    'summary': f"Learn about {topic} and its applications in educational settings."
+        """Search podcast episodes on a topic using the iTunes Search API (no key needed)."""
+        try:
+            response = self.session.get(
+                ITUNES_SEARCH_URL,
+                params={
+                    'term': topic,
+                    'media': 'podcast',
+                    'entity': 'podcastEpisode',
+                    'limit': max_results,
                 },
-                {
-                    'title': f"Understanding {topic}",
-                    'summary': f"A deep dive into {topic} concepts and fundamentals."
-                },
-                {
-                    'title': f"Advanced {topic}",
-                    'summary': f"Explore advanced concepts in {topic} for experienced learners."
-                }
-            ]
-            
-            for entry in mock_entries[:max_results]:
-                if topic.lower() in entry.title.lower() or topic.lower() in entry.summary.lower():
-                    podcast = {
-                        'type': 'podcast',
-                        'title': entry.title,
-                        'description': entry.summary[:200] + '...' if len(entry.summary) > 200 else entry.summary,
-                        'podcast_name': feed_info['name'],
-                        'url': f"https://example.com/podcast/{feed_info['name'].lower().replace(' ', '-')}",
-                        'published': 'Unknown',
-                        'duration': 'Unknown'
-                    }
-                    podcasts.append(podcast)
-    
+                timeout=REQUEST_TIMEOUT,
+            )
+            response.raise_for_status()
+            results = response.json().get('results', [])
+        except (requests.RequestException, ValueError) as e:
+            self.logger.error(f"Podcast search failed: {e}")
+            return []
+
+        return [parse_itunes_episode(item) for item in results if item.get('trackName')][:max_results]
+
     def search_reading_resources(self, topic: str, max_results: int = 5) -> List[Dict]:
         """Search for reading resources (articles, papers, books)"""
         resources = []
@@ -87,36 +104,20 @@ class PodcastIntegrator:
     
     def _search_arxiv(self, topic: str, max_results: int) -> List[Dict]:
         """Search arXiv for academic papers"""
+        if max_results < 1:
+            return []
         try:
-            search_url = f"http://export.arxiv.org/api/query?search_query=all:{topic}&start=0&max_results={max_results}"
-            response = requests.get(search_url)
-            
-            papers = []
-            soup = BeautifulSoup(response.content, 'xml')
-            
-            for entry in soup.find_all('entry'):
-                title = entry.find('title').text.strip()
-                summary = entry.find('summary').text.strip()
-                authors = [author.find('name').text for author in entry.find_all('author')]
-                link = entry.find('id').text
-                
-                paper = {
-                    'type': 'academic_paper',
-                    'title': title,
-                    'description': summary[:300] + '...' if len(summary) > 300 else summary,
-                    'authors': ', '.join(authors),
-                    'url': link,
-                    'source': 'arXiv',
-                    'difficulty': 'advanced'
-                }
-                papers.append(paper)
-            
-            return papers
-            
-        except Exception as e:
+            response = self.session.get(
+                ARXIV_API_URL,
+                params={'search_query': f'all:{topic}', 'start': 0, 'max_results': max_results},
+                timeout=REQUEST_TIMEOUT,
+            )
+            response.raise_for_status()
+            return parse_arxiv_feed(response.content)
+        except (requests.RequestException, ET.ParseError) as e:
             self.logger.error(f"Failed to search arXiv: {e}")
             return []
-    
+
     def _search_educational_articles(self, topic: str, max_results: int) -> List[Dict]:
         """Search for educational articles using comprehensive content analysis"""
         articles = []
