@@ -1,12 +1,18 @@
 name: Build and Release
 
 # Builds the executables on every v* tag and publishes them as a release.
-# Run it by hand (Actions > Build and Release > Run workflow) to only build.
+# Run it by hand (Actions > Build and Release > Run workflow) to only build,
+# or give a version like v1.4.0 to also create that tag and release.
 on:
   push:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. v1.4.0 (leave empty to only build)'
+        required: false
+        default: ''
 
 jobs:
   build:
@@ -41,7 +47,7 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/') || inputs.version != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -61,3 +67,5 @@ jobs:
         with:
           files: release/*
           body_path: release-notes.md
+          tag_name: ${{ inputs.version || github.ref_name }}
+          target_commitish: ${{ github.sha }}
