@@ -29,8 +29,7 @@ The release binaries are built with PyInstaller:
 
 ```bash
 pip install pyinstaller
-python build-linux.py     # Linux and macOS
-python build-windows.py   # Windows
+python scripts/build_exe.py   # dist/syllabo(.exe) and release/syllabo-<os>.zip
 ```
 
 Output goes to `dist/`. Windows Defender sometimes flags unsigned PyInstaller
@@ -39,7 +38,7 @@ folder.
 
 ## Releasing
 
-Bump the version in `src/version.py`, then push a tag:
+Push a version tag:
 
 ```bash
 git tag v1.4.0

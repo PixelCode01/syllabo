@@ -19,11 +19,7 @@ run:
 
 build:
 	pip install pyinstaller
-ifeq ($(OS),Windows_NT)
-	python build-windows.py
-else
-	python build-linux.py
-endif
+	python scripts/build_exe.py
 
 docker-run:
 	docker compose run --rm syllabo
