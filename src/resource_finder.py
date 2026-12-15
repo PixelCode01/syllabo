@@ -267,39 +267,10 @@ Be realistic about prices and availability."""
         return None
     
     def _generate_fallback_resources(self, topic: str, preference: str) -> Dict:
-        """Generate fallback resources when AI fails"""
-        return {
-            'books': [
-                {
-                    'title': f'Complete Guide to {topic.title()}',
-                    'author': 'Various Authors',
-                    'type': 'paid',
-                    'price': '$30-50',
-                    'topics': [topic.lower()],
-                    'topic_match': topic
-                }
-            ],
-            'courses': [
-                {
-                    'title': f'{topic.title()} Fundamentals',
-                    'platform': 'Online Learning Platforms',
-                    'type': 'both',
-                    'price': 'Varies',
-                    'topics': [topic.lower()],
-                    'topic_match': topic
-                }
-            ],
-            'resources': [
-                {
-                    'title': f'{topic.title()} Documentation',
-                    'type': 'free',
-                    'url': 'Official documentation',
-                    'topics': [topic.lower()],
-                    'topic_match': topic
-                }
-            ]
-        }
-    
+        """Nothing curated for this topic: return empty lists rather than made-up
+        books and courses (it used to invent a "Complete Guide" with a price)."""
+        return {'books': [], 'courses': [], 'resources': []}
+
     def _analyze_topic_coverage(self, topic: str, resources: Dict) -> Dict:
         """Analyze how well resources cover the topic"""
         all_resources = []
