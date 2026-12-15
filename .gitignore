@@ -1,263 +1,36 @@
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
 *.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
-
-# Virtual Environment
-venv/
-env/
-ENV/
+.pytest_cache/
 .venv/
-.env/
+venv/
 
-# Environment Variables
+# Secrets
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
 
-# IDE and Editor files
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-.vs/
-*.code-workspace
-
-# OS
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-
-# Application specific
-data/
+# Local app data
+data/*
 !data/.gitkeep
-feedback.json
-syllabo_results_*.json
-syllabo_results_*.csv
-syllabo_export_*.json
-syllabo_export_*.csv
-syllabo_export_*.html
-syllabo_export_*.md
-syllabo_comprehensive_*.json
-syllabo_search_*.json
-
-# Logs
+exports/
 logs/
 *.log
-*.log.*
+feedback.json
 
-# Generated study guides and results
-study_guide_*.json
-syllabo_study_guide_*.json
-
-# Spaced repetition data files
-spaced_repetition.json
-demo_spaced_repetition.json
-
-# Export and report files
-quiz_results_*.json
-progress_report_*.txt
-bookmarks_export_*.*
-session_data.json
-
-# Temporary/working files
-*_working.py
-*_new.py
-*_temp.py
-*_old.py
-*_backup.py
-*_broken.py
-clean_main.py
-fix_main.py
-
-# Test files and reports (but keep essential build tests)
-test_*.py
-!test-standalone-builds.py
-*_test.py
-*test*.py
-fix_*.py
-improve_*.py
-*_report.json
-*_summary.py
-final_*.py
-quick_*.py
-accuracy_*.json
-test_report*.json
-fix_report*.json
-
-# Documentation files (keep only essential docs)
-CODING_STYLE_COMPLIANCE.md
-VIDEO_LINKS_FIX.md
-PROJECT_STRUCTURE.md
-OPTIMAL_LEARNING_GUIDE.md
-USAGE_GUIDE.md
-CONTEXT_ANALYSIS_IMPROVEMENTS.md
-FEATURES_FIXED_SUMMARY.md
-UI_IMPROVEMENTS_SUMMARY.md
-
-# Sample/demo files that are not core functionality
-sample_syllabus.txt
-test_quiz_demo.py
-
-# Redundant/old script files
-syllabo_enhanced.py
-syllabo_enhanced_fixed.py
-interactive_scraper.py
-run_syllabo.py
-forgetmenot.py
-scripts/syllabo_enhanced_fixed.py
-scripts/demo_ui.py
-
-# Legacy/unused components and duplicate files
-src/mock_data.py
-src/app.py
-src/terminal_display.py
-src/styles.css
-syllabo_final.py
-main_simple.py
-
-# Temporary files
-*.tmp
-*.temp
-.cache/
-.pytest_cache/
-
-# Documentation builds
-docs/_build/
-
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# pyenv
-.python-version
-
-# Coverage reports
-htmlcov/
-.coverage
-.coverage.*
-coverage.xml
-*.cover
-.hypothesis/
-
-# Kiro IDE
-.kiro/
-
-# Setup files
-.syllabo_setup_complete
-
-# Build and distribution files
+# Build output
 build/
 dist/
 release/
-*.spec.bak
 *.exe
-*.dmg
-*.pkg
-*.deb
-*.rpm
-
-# PyInstaller specific
-*.manifest
-*.spec.bak
-
-# Docker build context (keep Dockerfile and docker-compose.yml)
-.dockerignore.bak
-
-# Release artifacts
-syllabo-*
-*.tar.gz
 *.zip
+*.tar.gz
 
-# Setup files
-setup.py
-setup.cfg
-
-# Node.js (if any frontend tools are added)
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Database files (keep structure, ignore data)
-*.db
-*.sqlite
-*.sqlite3
-
-# Backup files
-*.bak
-*.backup
-*~
-
-# GitHub Actions artifacts (local)
-artifacts/
-
-# Local development files
-.env.local
-.env.development
-.env.production
-config.local.json
-
-# Development scripts (keep in repo for distribution)
-# cleanup.sh and cleanup.bat are kept for users
-
-# But ignore any personal development scripts
-dev-*.sh
-dev-*.bat
-personal-*.py
-test-*.py
-debug-*.py
-
-# OS specific
-# Windows
-desktop.ini
-$RECYCLE.BIN/
-*.cab
-*.msi
-*.msix
-*.msm
-*.msp
-
-# macOS
-.AppleDouble
-.LSOverride
-Icon
-._*
-.DocumentRevisions-V100
-.fseventsd
-.Spotlight-V100
-.TemporaryItems
-.Trashes
-.VolumeIcon.icns
-.com.apple.timemachine.donotpresent
-
-# Linux
-*~
-.fuse_hidden*
-.directory
-.Trash-*
-.nfs*
+# Editors / OS
+.vscode/
+.idea/
+.kiro/
+*.swp
+.DS_Store
+Thumbs.db
