@@ -31,7 +31,8 @@ spaced repetition.
   topic names match without regard to case.
 - **Study tools**: Pomodoro sessions, goals, bookmarks with timestamps and
   notes, and export to CSV/HTML/Markdown. `progress` shows your quiz scores,
-  study time, reviews from the last week and your daily streak.
+  study time, reviews from the last week and your daily streak, and goals
+  (say, 30 minutes a day or 5 topics a week) fill in from what you do.
 
 ## Running it
 
@@ -74,6 +75,8 @@ python main.py review due
 python main.py review mark --topic "Graphs" --success
 python main.py review calendar --out reviews.ics   # import into Google Calendar, Outlook, ...
 python main.py session start --topic "Recursion" --duration 25
+python main.py goals create --title "Daily study" --type daily --target 30 --unit minutes
+python main.py platforms --topic "machine learning"   # Coursera, Khan Academy and edX links
 ```
 
 Logs go to stderr and only warnings are shown; set `SYLLABO_LOG_LEVEL=INFO` to see more.
