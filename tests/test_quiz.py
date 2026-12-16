@@ -60,3 +60,44 @@ def test_generic_notes_come_from_the_content():
     from src.notes_generator import NotesGenerator
     notes = NotesGenerator.__new__(NotesGenerator)._generate_template_notes(NOTES, "Operating Systems")
     assert notes and all(n in NOTES.replace("\n", " ") for n in notes)
+
+
+def test_cloze_blanks_subject_terms_and_never_offers_two_forms_of_a_word():
+    from src.cloze import make_cloze_questions, _stem
+    notes = (
+        "A deadlock is a situation where a set of processes are blocked while each process waits for a resource.\n"
+        "The banker's algorithm avoids deadlock by granting a request only if the system stays in a safe state.\n"
+        "Paging divides memory into frames and splits each process into pages of the same size.\n"
+        "The least recently used algorithm replaces the page that has not been used for the longest time.\n"
+    )
+    questions = make_cloze_questions(notes, 4)
+    assert len(questions) >= 2
+    for q in questions:
+        stems = [_stem(option) for option in q["options"]]
+        assert len(set(stems)) == 4, q["options"]
+        answer = q["options"][q["correct_answer"]]
+        assert answer.lower() not in {"only", "situation", "currently"}
+
+
+def test_stem_folds_plurals_but_not_double_s():
+    from src.cloze import _stem
+    assert _stem("processes") == _stem("process") == "process"
+    assert _stem("pages") == _stem("page")
+    assert _stem("class") == "class"
+
+
+def test_cloze_questions_are_the_same_every_run():
+    import subprocess, sys, textwrap
+    code = textwrap.dedent('''
+        from src.cloze import make_cloze_questions
+        notes = ("A deadlock is a situation where processes wait on each other.\\n"
+                 "Deadlock can arise only if four conditions hold at the same time.\\n"
+                 "The banker's algorithm avoids deadlock by checking for a safe state.\\n"
+                 "Paging splits each process into pages of the same size as the frames.\\n"
+                 "The least recently used algorithm replaces the page unused for longest.\\n")
+        print(make_cloze_questions(notes, 4))
+    ''')
+    outputs = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                              env={**__import__("os").environ, "PYTHONHASHSEED": str(seed)}).stdout
+               for seed in (1, 2, 3)}
+    assert len(outputs) == 1 and outputs != {""}
