@@ -29,6 +29,7 @@ from src.ai_client import AIClient
 from src.syllabus_parser import SyllabusParser
 from src.quiz_generator import QuizGenerator
 from src.progress_dashboard import ProgressDashboard
+from src.activity_log import ActivityLog
 from src.goals_manager import GoalsManager
 from src.platform_integrator import PlatformIntegrator
 from src.bookmark_manager import BookmarkManager
@@ -56,11 +57,12 @@ class SyllaboMain:
         
         self.spaced_repetition = SpacedRepetitionEngine()
         self.quiz_generator = QuizGenerator(self.ai_client, self.db)
-        self.progress_dashboard = ProgressDashboard(self.db, self.spaced_repetition)
+        self.activity_log = ActivityLog()
+        self.progress_dashboard = ProgressDashboard(self.db, self.spaced_repetition, self.activity_log)
         self.goals_manager = GoalsManager(self.db)
         self.platform_integrator = PlatformIntegrator()
         self.bookmark_manager = BookmarkManager()
-        self.study_session_manager = StudySessionManager(self.spaced_repetition)
+        self.study_session_manager = StudySessionManager(self.spaced_repetition, activity=self.activity_log)
         
         self.notes_generator = NotesGenerator(self.ai_client)
         self.youtube_client = YouTubeClient()
@@ -465,6 +467,8 @@ class SyllaboMain:
             self.console.print("[dim]Tip: use --print to get the questions and answers without answering them here.[/dim]")
             return
         percentage = (score / answered) * 100
+        self.activity_log.add("quiz", title=quiz_data.get('title', 'Quiz'), score=score,
+                              answered=answered, percentage=round(percentage, 1))
         self.console.print(f"\n[bold bright_green]Quiz Complete![/bold bright_green]")
         note = f" ({answered} of {total} answered)" if answered < total else ""
         self.console.print(f"Score: {score}/{answered} ({percentage:.1f}%){note}")
@@ -553,11 +557,17 @@ class SyllaboMain:
             progress_table.add_column("Metric", style="bright_cyan")
             progress_table.add_column("Value", style="bright_white")
             
-            progress_table.add_row("Topics Studied", str(progress_data.get('topics_studied', 0)))
-            progress_table.add_row("Quizzes Taken", str(progress_data.get('quizzes_taken', 0)))
-            progress_table.add_row("Study Sessions", str(progress_data.get('study_sessions', 0)))
-            progress_table.add_row("Average Score", f"{progress_data.get('average_score', 0):.1f}%")
-            
+            week = progress_data['this_week']
+            hours, minutes = divmod(progress_data['study_minutes'], 60)
+            progress_table.add_row("Topics studied", str(progress_data['topics_studied']))
+            progress_table.add_row("Quizzes taken", str(progress_data['quizzes_taken']))
+            if progress_data['quizzes_taken']:
+                progress_table.add_row("Average quiz score", f"{progress_data['average_score']:.0f}%")
+            progress_table.add_row("Study sessions", f"{progress_data['study_sessions']} ({hours}h {minutes}m)")
+            progress_table.add_row("Streak", f"{progress_data['current_streak']} day(s), longest {progress_data['longest_streak']}")
+            progress_table.add_row("Last 7 days", f"{week['reviews']} reviews, {week['quizzes']} quizzes, {week['minutes']} min studied")
+            progress_table.add_row("Reviews due now", str(progress_data['reviews_due']))
+
             self.console.print(progress_table)
             
             recent_activity = progress_data.get('recent_activity', [])

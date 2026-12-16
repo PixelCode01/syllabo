@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from .notification_system import NotificationSystem
 from .spaced_repetition import SpacedRepetitionEngine
 from .logger import SyllaboLogger
+from .activity_log import ActivityLog
 
 @dataclass
 class StudySession:
@@ -27,8 +28,10 @@ class StudySessionManager:
     # `session end` (separate runs of the CLI) refer to the same session.
     STATE_FILE = os.path.join("data", "current_session.json")
 
-    def __init__(self, spaced_repetition: SpacedRepetitionEngine = None, state_file: Optional[str] = None):
+    def __init__(self, spaced_repetition: SpacedRepetitionEngine = None, state_file: Optional[str] = None,
+                 activity: Optional[ActivityLog] = None):
         self.spaced_repetition = spaced_repetition or SpacedRepetitionEngine()
+        self.activity = activity or ActivityLog()
         self.notifications = NotificationSystem()
         self.logger = SyllaboLogger("study_session")
         self.state_file = state_file or self.STATE_FILE
@@ -126,6 +129,8 @@ class StudySessionManager:
         }
         
         self.logger.info(f"Session completed: {session_summary}")
+        self.activity.add("session", topic=self.current_session.topic,
+                          minutes=self.current_session.actual_duration, status=completion_status)
         
         # Reset current session
         self.current_session = None
@@ -169,13 +174,3 @@ class StudySessionManager:
         thread = threading.Thread(target=notify_break_end)
         thread.daemon = True
         thread.start()
-    
-    def get_pomodoro_stats(self) -> Dict:
-        """Get Pomodoro technique statistics"""
-        # This would typically load from database
-        return {
-            "sessions_today": 0,
-            "total_focus_time": 0,
-            "average_session_length": 0,
-            "break_compliance": 0.0
-        }
