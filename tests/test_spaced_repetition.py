@@ -115,3 +115,31 @@ def test_topic_names_match_ignoring_case(engine):
     assert engine.get_topic_stats("BINARY SEARCH")["topic_name"] == "Binary Search"
     assert engine.remove_topic("binary SEARCH")
     assert engine.items == {}
+
+
+def test_calendar_export(engine):
+    engine.add_topic("Graphs, BFS; DFS", "Traversal\nand shortest paths")
+    engine.add_topic("Heaps")
+    engine.items["Heaps"].next_review = (datetime.now() - timedelta(days=3)).isoformat()  # overdue
+    engine.mark_review("Graphs, BFS; DFS", success=True)
+
+    ics = engine.to_ics()
+    assert ics.startswith("BEGIN:VCALENDAR\r\n") and ics.endswith("END:VCALENDAR\r\n")
+    assert "\n" not in ics.replace("\r\n", "")
+    assert all(len(line.encode()) <= 75 for line in ics.split("\r\n"))
+
+    unfolded = ics.replace("\r\n ", "")
+    events = unfolded.split("BEGIN:VEVENT")[1:]
+    assert len(events) == 2
+    today = datetime.now().strftime("%Y%m%d")
+    in_three_days = (datetime.now() + timedelta(days=3)).strftime("%Y%m%d")
+    heaps = next(e for e in events if "Review: Heaps" in e)
+    graphs = next(e for e in events if "Graphs" in e)
+    assert f"DTSTART;VALUE=DATE:{today}" in heaps  # overdue goes on today
+    assert f"DTSTART;VALUE=DATE:{in_three_days}" in graphs
+    assert "SUMMARY:Review: Graphs\\, BFS\; DFS" in graphs
+    assert "DESCRIPTION:Traversal\\nand shortest paths\\n1 of 1 reviews correct" in graphs
+
+    # same UID on the next export, so calendars update the event
+    uid = [l for l in graphs.split("\r\n") if l.startswith("UID:")][0]
+    assert uid in engine.to_ics().replace("\r\n ", "")

@@ -71,6 +71,7 @@ python main.py quiz --content-file os_notes.txt --num-questions 5    # works off
 python main.py quiz --content-file os_notes.txt --print > quiz.md   # questions + answer key, no prompts
 python main.py review due
 python main.py review mark --topic "Graphs" --success
+python main.py review calendar --out reviews.ics   # import into Google Calendar, Outlook, ...
 python main.py session start --topic "Recursion" --duration 25
 ```
 

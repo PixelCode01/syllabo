@@ -1,7 +1,8 @@
+import hashlib
 import json
 import math
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 from dataclasses import dataclass, asdict, field, fields
 
@@ -349,9 +350,58 @@ class SpacedRepetitionEngine:
             'average_success_rate': round(average_success_rate, 1)
         }
     
+    def to_ics(self, now: Optional[datetime] = None) -> str:
+        """The review schedule as an iCalendar file, one all-day event per topic.
+
+        Overdue topics are put on today. Each event keeps the same UID across
+        exports, so importing a newer file moves the events instead of
+        adding copies.
+        """
+        now = now or datetime.now()
+        stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//syllabo//review schedule//EN', 'CALSCALE:GREGORIAN']
+        for item in sorted(self.items.values(), key=lambda i: i.next_review):
+            day = max(datetime.fromisoformat(item.next_review).date(), now.date())
+            uid = hashlib.sha1(item.topic_name.encode('utf-8')).hexdigest()[:16]
+            description = item.description or ''
+            if item.total_reviews:
+                description = (description + '\n' if description else '') + (
+                    f"{item.total_successes} of {item.total_reviews} reviews correct, "
+                    f"next interval {self.INTERVALS[item.interval_index]} days")
+            lines += [
+                'BEGIN:VEVENT',
+                f'UID:{uid}@syllabo',
+                f'DTSTAMP:{stamp}',
+                f'DTSTART;VALUE=DATE:{day:%Y%m%d}',
+                f'DTEND;VALUE=DATE:{day + timedelta(days=1):%Y%m%d}',
+                'SUMMARY:' + _ics_text(f'Review: {item.topic_name}'),
+            ]
+            if description:
+                lines.append('DESCRIPTION:' + _ics_text(description))
+            lines.append('END:VEVENT')
+        lines.append('END:VCALENDAR')
+        return ''.join(_ics_fold(line) + '\r\n' for line in lines)
+
     def get_statistics(self, topic_name: Optional[str] = None) -> Dict:
         """Get statistics for a specific topic or overall statistics"""
         if topic_name:
             return self.get_topic_stats(topic_name) or {}
         else:
             return self.get_study_summary()
+
+def _ics_text(value: str) -> str:
+    return (value.replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,')
+            .replace('\r\n', '\\n').replace('\n', '\\n'))
+
+
+def _ics_fold(line: str, limit: int = 75) -> str:
+    """Split lines longer than 75 bytes, as RFC 5545 asks, without cutting a character."""
+    out, current = [], ''
+    for ch in line:
+        if len((current + ch).encode('utf-8')) > limit:
+            out.append(current)
+            current = ' ' + ch
+        else:
+            current += ch
+    out.append(current)
+    return '\r\n'.join(out)
