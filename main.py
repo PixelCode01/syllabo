@@ -10,7 +10,7 @@ import json
 import os
 import sys
 import asyncio
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Dict, List
 from dotenv import load_dotenv
 from rich.console import Console
@@ -1259,12 +1259,32 @@ class SyllaboMain:
                 f"({summary['breaks_taken']} breaks, focus {summary['focus_score']:.0%}).[/bright_green]")
         elif action == 'stats':
             current = manager.get_session_stats().get("current_session")
-            if not current:
-                self.console.print("[yellow]No session is running.[/yellow]")
+            if current:
+                self.console.print(
+                    f"Running: '{current['topic']}', {current['elapsed_minutes']} of {current['planned_duration']} min, "
+                    f"{current['breaks_taken']} breaks")
+            past = manager.activity.entries("session")
+            if not past:
+                if not current:
+                    self.console.print("[yellow]No sessions yet. Start one with: python main.py session start --topic TOPIC[/yellow]")
                 return
-            self.console.print(
-                f"'{current['topic']}': {current['elapsed_minutes']} of {current['planned_duration']} min, "
-                f"{current['breaks_taken']} breaks")
+            week_ago = datetime.now() - timedelta(days=7)
+            week = [e for e in past if datetime.fromisoformat(e["date"]) >= week_ago]
+
+            def minutes(entries):
+                return sum(int(e.get("minutes") or 0) for e in entries)
+
+            self.console.print(f"{len(past)} sessions, {minutes(past)} min in all; "
+                               f"{len(week)} sessions, {minutes(week)} min in the last 7 days.")
+            by_topic = {}
+            for e in past:
+                by_topic[e.get("topic") or "?"] = by_topic.get(e.get("topic") or "?", 0) + int(e.get("minutes") or 0)
+            table = Table(title="Time per topic", header_style="bold bright_cyan")
+            table.add_column("Topic")
+            table.add_column("Minutes", justify="right")
+            for topic, total in sorted(by_topic.items(), key=lambda kv: -kv[1])[:10]:
+                table.add_row(topic, str(total))
+            self.console.print(table)
         else:
             await self._interactive_session()
     
