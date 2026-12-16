@@ -20,6 +20,7 @@
 - `plan --exam YYYY-MM-DD` spreads a syllabus over the days before an exam, keeps the last days for revision, and can save it as an .ics file.
 - `review add --syllabus-id N` puts every topic of a saved syllabus on the review schedule.
 - `session stats` shows past sessions and minutes per topic, not only a running session. The menus ask again when a number is mistyped instead of crashing.
+- Without an API key, lines like "Textbook: ..." or "Prerequisites: ..." are no longer taken as topics, and lists in brackets such as "(1NF, 2NF, BCNF)" stay in one topic.
 - `session` and `bookmarks` subcommands work, and a session started in one run can be ended in the next.
 
 **Quizzes and parsing**
