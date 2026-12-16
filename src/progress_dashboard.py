@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional
 
-from .activity_log import ActivityLog
+from .activity_log import ActivityLog, review_entries
 from .spaced_repetition import SpacedRepetitionEngine
 
 
@@ -30,13 +30,6 @@ class ProgressDashboard:
         self.spaced_repetition = spaced_repetition or SpacedRepetitionEngine()
         self.activity = activity or ActivityLog()
 
-    def _reviews(self) -> List[Dict]:
-        out = []
-        for item in self.spaced_repetition.items.values():
-            for h in item.history:
-                out.append({"topic": item.topic_name, "date": h["date"], "success": h.get("success")})
-        return out
-
     def get_progress_summary(self, now: Optional[datetime] = None) -> Dict:
         now = now or datetime.now()
         today = now.date()
@@ -44,7 +37,7 @@ class ProgressDashboard:
 
         quizzes = self.activity.entries("quiz")
         sessions = self.activity.entries("session")
-        reviews = self._reviews()
+        reviews = review_entries(self.spaced_repetition)
 
         def when(e):
             return datetime.fromisoformat(e["date"])

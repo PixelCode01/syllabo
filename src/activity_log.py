@@ -34,3 +34,13 @@ class ActivityLog:
             if kind is None or entry.get("kind") == kind:
                 out.append(entry)
         return out
+
+
+def review_entries(engine) -> List[Dict]:
+    """Reviews from the spaced repetition history, shaped like log entries."""
+    out = []
+    for item in engine.items.values():
+        for h in item.history:
+            out.append({"kind": "review", "topic": item.topic_name, "date": h["date"],
+                        "success": h.get("success")})
+    return out

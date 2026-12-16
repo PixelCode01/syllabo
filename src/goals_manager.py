@@ -2,8 +2,60 @@ from typing import Dict, List, Optional
 import json
 from datetime import datetime, timedelta
 from dataclasses import dataclass, asdict
+from .activity_log import ActivityLog, review_entries
 from .database import SyllaboDatabase
 from .logger import SyllaboLogger
+
+# What a goal's unit counts. Goals with any other unit are updated by hand.
+UNITS = {
+    'minutes': 'minutes', 'minute': 'minutes', 'min': 'minutes', 'mins': 'minutes',
+    'hours': 'hours', 'hour': 'hours', 'hrs': 'hours', 'h': 'hours',
+    'topics': 'topics', 'topic': 'topics',
+    'quizzes': 'quizzes', 'quiz': 'quizzes',
+    'sessions': 'sessions', 'session': 'sessions',
+    'reviews': 'reviews', 'review': 'reviews',
+    'days': 'days', 'day': 'days',
+    'percent': 'percent', '%': 'percent',
+}
+
+
+def period_start(goal_type: str, created_at: datetime, now: datetime) -> datetime:
+    """Start of the period a goal is counted over: today, this week (from
+    Monday), this month, or since the goal was made."""
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if goal_type == 'daily':
+        return midnight
+    if goal_type == 'weekly':
+        return midnight - timedelta(days=now.weekday())
+    if goal_type == 'monthly':
+        return midnight.replace(day=1)
+    return created_at
+
+
+def measure(unit: str, events: List[Dict]) -> Optional[int]:
+    """The goal's current value from the study events in its period."""
+    kind = UNITS.get((unit or '').strip().lower())
+    sessions = [e for e in events if e['kind'] == 'session']
+    quizzes = [e for e in events if e['kind'] == 'quiz']
+    if kind == 'minutes':
+        return sum(e.get('minutes', 0) for e in sessions)
+    if kind == 'hours':
+        return sum(e.get('minutes', 0) for e in sessions) // 60
+    if kind == 'topics':
+        return len({e['topic'].lower() for e in events
+                    if e['kind'] in ('session', 'review') and e.get('topic')})
+    if kind == 'quizzes':
+        return len(quizzes)
+    if kind == 'sessions':
+        return len(sessions)
+    if kind == 'reviews':
+        return sum(1 for e in events if e['kind'] == 'review')
+    if kind == 'days':
+        return len({e['date'][:10] for e in events})
+    if kind == 'percent':
+        scores = [e['percentage'] for e in quizzes if isinstance(e.get('percentage'), (int, float))]
+        return round(sum(scores) / len(scores)) if scores else 0
+    return None
 
 @dataclass
 class StudyGoal:
@@ -23,10 +75,13 @@ class StudyGoal:
 class GoalsManager:
     """Manage study goals and milestones"""
     
-    def __init__(self, db: SyllaboDatabase = None):
-        self.db = db or SyllaboDatabase()
+    def __init__(self, db: SyllaboDatabase = None, activity: Optional[ActivityLog] = None,
+                 spaced_repetition=None, goals_file: str = "data/study_goals.json"):
+        self.db = db
+        self.activity = activity
+        self.spaced_repetition = spaced_repetition
         self.logger = SyllaboLogger("goals_manager")
-        self.goals_file = "data/study_goals.json"
+        self.goals_file = goals_file
         self.goals = self._load_goals()
     
     def _load_goals(self) -> Dict[str, StudyGoal]:
@@ -54,7 +109,10 @@ class GoalsManager:
     def create_goal(self, title: str, description: str, goal_type: str,
                    target_value: int, unit: str, days_to_complete: int = 30) -> str:
         """Create a new study goal"""
-        goal_id = f"goal_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        goal_id = base = f"goal_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        n = 2
+        while goal_id in self.goals:
+            goal_id, n = f"{base}_{n}", n + 1
         deadline = (datetime.now() + timedelta(days=days_to_complete)).isoformat()
         
         goal = StudyGoal(
@@ -91,6 +149,39 @@ class GoalsManager:
         self._save_goals()
         return True
     
+    def refresh(self, now: Optional[datetime] = None) -> None:
+        """Recount goals from the activity log and review history."""
+        if self.activity is None:
+            return
+        now = now or datetime.now()
+        events = self.activity.entries()
+        if self.spaced_repetition is not None:
+            events += review_entries(self.spaced_repetition)
+        changed = False
+        for goal in self.goals.values():
+            start = period_start(goal.goal_type, datetime.fromisoformat(goal.created_at), now)
+            in_period = [e for e in events if start <= datetime.fromisoformat(e['date']) <= now]
+            value = measure(goal.unit, in_period)
+            if value is None:
+                continue
+            done = value >= goal.target_value
+            if (value, done) != (goal.current_value, goal.completed):
+                goal.current_value = value
+                if done and not goal.completed:
+                    goal.completed_at = now.isoformat()
+                elif not done:
+                    goal.completed_at = None
+                goal.completed = done
+                changed = True
+        if changed:
+            self._save_goals()
+
+    def delete_goal(self, goal_id: str) -> bool:
+        if self.goals.pop(goal_id, None) is None:
+            return False
+        self._save_goals()
+        return True
+
     def get_active_goals(self) -> List[StudyGoal]:
         """Get all active (non-completed) goals"""
         return [goal for goal in self.goals.values() if not goal.completed]
@@ -102,42 +193,6 @@ class GoalsManager:
     def get_goals_by_type(self, goal_type: str) -> List[StudyGoal]:
         """Get goals by type"""
         return [goal for goal in self.goals.values() if goal.goal_type == goal_type]
-    
-    def check_daily_goals(self) -> Dict:
-        """Check progress on daily goals"""
-        daily_goals = self.get_goals_by_type("daily")
-        today = datetime.now().date()
-        
-        results = {
-            "total_daily_goals": len(daily_goals),
-            "completed_today": 0,
-            "progress": []
-        }
-        
-        for goal in daily_goals:
-            # Reset daily goals each day
-            goal_date = datetime.fromisoformat(goal.created_at).date()
-            if goal_date < today:
-                goal.current_value = 0
-                goal.completed = False
-                goal.completed_at = None
-            
-            progress_percent = min((goal.current_value / goal.target_value) * 100, 100)
-            
-            results["progress"].append({
-                "title": goal.title,
-                "progress": progress_percent,
-                "current": goal.current_value,
-                "target": goal.target_value,
-                "unit": goal.unit,
-                "completed": goal.completed
-            })
-            
-            if goal.completed:
-                results["completed_today"] += 1
-        
-        self._save_goals()
-        return results
     
     def suggest_goals(self, user_level: str = "beginner") -> List[Dict]:
         """Suggest appropriate goals based on user level"""
@@ -180,4 +235,5 @@ class GoalsManager:
     
     def get_all_goals(self) -> List[StudyGoal]:
         """Get all goals (active and completed)"""
+        self.refresh()
         return list(self.goals.values())
