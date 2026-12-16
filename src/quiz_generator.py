@@ -268,11 +268,3 @@ Requirements:
         
         overlap = len(user_words.intersection(correct_words))
         return overlap >= len(correct_words) * 0.6  # 60% word overlap
-    
-    def save_quiz_results(self, results: Dict):
-        """Save quiz results to database"""
-        try:
-            # Implementation would save to database
-            self.logger.info(f"Quiz results saved: {results['score']:.1f}%")
-        except Exception as e:
-            self.logger.error(f"Failed to save quiz results: {e}")

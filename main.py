@@ -1246,8 +1246,15 @@ class SyllaboMain:
             await self._interactive_bookmarks()
     
     async def _handle_platforms_command(self, args):
-        """Handle platforms command from CLI - redirects to resources"""
-        await self._interactive_resource_finder()
+        """Course links for a topic from Coursera, Khan Academy and edX."""
+        with self.console.status(f"Searching course sites for '{args.topic}'..."):
+            results = await self.platform_integrator.search_all_platforms(args.topic, args.max_results)
+        self.console.print(f"[bold]Courses for {args.topic}[/bold]")
+        for courses in results.values():
+            for c in courses:
+                provider = f" [dim]({c['provider']})[/dim]" if c.get('type') != 'search' and c.get('provider') else ""
+                self.console.print(f"\n[bright_cyan]{c['platform']}[/bright_cyan]  {c['title']}{provider}")
+                self.console.print(c.get('url', ''), soft_wrap=True, highlight=False)
     
     async def _handle_config_command(self, args):
         """Handle config command from CLI"""
@@ -1318,7 +1325,7 @@ class SyllaboMain:
 • progress   - Learning progress dashboard
 • session    - Study sessions with Pomodoro timer
 • bookmarks  - Smart bookmarks management
-• platforms  - Multi-platform search (redirects to resources)
+• platforms  - Course links from Coursera, Khan Academy and edX
 
 [bright_white]Examples:[/bright_white]
   python main.py analyze --file syllabus.pdf

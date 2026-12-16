@@ -108,3 +108,21 @@ def test_platform_fallbacks_are_search_links_not_unrelated_courses():
 def test_resource_fallback_has_no_invented_items():
     from src.resource_finder import ResourceFinder
     assert ResourceFinder.__dict__['_generate_fallback_resources'](None, 'x', 'all') == {'books': [], 'courses': [], 'resources': []}
+
+
+def test_coursera_list_matches_whole_phrases():
+    from src.platform_integrator import PlatformIntegrator
+    p = PlatformIntegrator()
+    structures = p._get_coursera_courses_from_database('data structures', 3)
+    assert [c['type'] for c in structures] == ['search']
+    assert all('rating' not in c for c in p._get_coursera_courses_from_database('machine learning', 3))
+
+
+def test_search_all_platforms_falls_back_to_links():
+    import asyncio
+    from src.platform_integrator import PlatformIntegrator
+    p = PlatformIntegrator()
+    with mock.patch.object(p.session, 'get', side_effect=OSError('offline')):
+        results = asyncio.run(p.search_all_platforms('graph theory'))
+    assert [r[0]['type'] for r in results.values()] == ['search', 'search', 'search']
+    assert 'edx.org/search?q=graph+theory' in results['edx'][0]['url']
