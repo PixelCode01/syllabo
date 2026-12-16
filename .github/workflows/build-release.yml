@@ -7,6 +7,10 @@ on:
   push:
     tags:
       - 'v*'
+    branches:
+      - main
+    paths:
+      - .github/release-notes.md
   workflow_dispatch:
     inputs:
       version:
@@ -47,7 +51,7 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/') || inputs.version != ''
+    if: startsWith(github.ref, 'refs/tags/') || inputs.version != '' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -63,9 +67,14 @@ jobs:
           merge-multiple: true
       - name: Checksums
         run: cd release && sha256sum *.zip > SHA256SUMS.txt
+      - name: Move v1.4.0 to this commit
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git tag -f v1.4.0 "$GITHUB_SHA"
+          git push -f origin refs/tags/v1.4.0
       - uses: softprops/action-gh-release@v2
         with:
           files: release/*
           body_path: release-notes.md
-          tag_name: ${{ inputs.version || github.ref_name }}
+          tag_name: ${{ inputs.version || (github.ref == 'refs/heads/main' && 'v1.4.0') || github.ref_name }}
           target_commitish: ${{ github.sha }}
