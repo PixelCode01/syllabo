@@ -71,6 +71,7 @@ python main.py search --topic "dynamic programming" --max-videos 5
 python main.py quiz --topic "Operating Systems" --num-questions 10    # needs a Gemini key
 python main.py quiz --content-file os_notes.txt --num-questions 5    # works offline
 python main.py quiz --content-file os_notes.txt --print > quiz.md   # questions + answer key, no prompts
+python main.py plan --exam 2026-05-31 --out plan.ics   # topics spread over the days left
 python main.py review due
 python main.py review start                         # answer each due topic: y / n / skip
 python main.py review mark --topic "Graphs" --success
@@ -98,6 +99,7 @@ src/topic_video_search.py  searches every topic of a syllabus, avoiding repeats
 src/quiz_generator.py      question generation; src/cloze.py for offline questions
 src/podcast_integrator.py  iTunes podcast and arXiv paper search
 src/spaced_repetition.py   review scheduling
+src/study_plan.py          exam countdown plan
 src/database.py            SQLite storage (data/syllabo.db)
 tests/                     pytest suite
 ```

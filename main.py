@@ -10,7 +10,7 @@ import json
 import os
 import sys
 import asyncio
-from datetime import datetime
+from datetime import date, datetime
 from typing import Dict, List
 from dotenv import load_dotenv
 from rich.console import Console
@@ -2296,6 +2296,48 @@ For detailed help on any command, use:
         path = ExportSystem().export_all_topics(topics_videos, args.format, filename)
         self.console.print(f"[green]Exported {len(topics_videos)} topics and {video_count} videos to {path}[/green]")
 
+    async def _handle_plan_command(self, args):
+        """Spread a syllabus's topics over the days before an exam (`plan`)."""
+        from src.study_plan import build_plan, plan_to_ics
+
+        try:
+            exam = date.fromisoformat(args.exam)
+            start = date.fromisoformat(args.start) if args.start else date.today()
+        except ValueError:
+            self.console.print("[red]Dates have to look like 2026-05-31.[/red]")
+            return
+        if args.syllabus_id is not None:
+            syllabus = self.db.get_syllabus_by_id(args.syllabus_id)
+        else:
+            recent = self.db.get_recent_syllabi(1)
+            syllabus = self.db.get_syllabus_by_id(recent[0]["id"]) if recent else None
+        if not syllabus:
+            self.console.print("[red]No syllabus found. Analyze one first, or check IDs with 'python main.py history'.[/red]")
+            return
+        topics = [t["name"] for t in sorted(self.db.get_topics_by_syllabus_id(syllabus["id"]), key=lambda t: t["id"])]
+        title = syllabus["title"] or "Exam"
+        try:
+            plan = build_plan(topics, start, exam, max(0, args.revision_days))
+        except ValueError as e:
+            self.console.print(f"[red]Can't make a plan: {e}.[/red]")
+            return
+
+        table = Table(title=f"Study plan: {title}", header_style="bold bright_cyan")
+        table.add_column("Date", style="dim")
+        table.add_column("Day")
+        table.add_column("What to do")
+        for day, kind, names in plan:
+            what = {"study": "; ".join(names), "revision": "[yellow]Revision[/yellow]",
+                    "exam": "[bold red]Exam[/bold red]"}[kind]
+            table.add_row(day.isoformat(), day.strftime("%a"), what)
+        self.console.print(table)
+        study_days = sum(1 for _, kind, _ in plan if kind == "study")
+        self.console.print(f"[dim]{len(topics)} topics over {study_days} study days.[/dim]")
+        if args.out:
+            with open(args.out, "w", encoding="utf-8", newline="") as f:
+                f.write(plan_to_ics(plan, title))
+            self.console.print(f"[green]Saved the plan to {args.out}[/green]")
+
     async def _handle_ai_status_command(self, args):
         """Show which AI services are configured and optionally test them (`ai-status`)."""
         self.console.print(Panel(self.ai_client.get_service_status(), title="AI services", border_style="bright_cyan"))
@@ -2389,6 +2431,8 @@ async def main():
             await app._handle_history_command(args)
         elif args.command == 'export':
             await app._handle_export_command(args)
+        elif args.command == 'plan':
+            await app._handle_plan_command(args)
         elif args.command == 'ai-status':
             await app._handle_ai_status_command(args)
         elif args.command == 'interactive':
