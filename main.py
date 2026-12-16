@@ -945,10 +945,13 @@ class SyllaboMain:
                 self.console.print("[red]Error: Topic is required for marking review[/red]")
                 return
             
-            success = self.spaced_repetition.mark_review(args.topic, args.success)
+            topic = self.spaced_repetition.resolve(args.topic) or args.topic
+            success = self.spaced_repetition.mark_review(topic, args.success)
             if success:
                 result_text = "successful" if args.success else "failed"
-                self.console.print(f"[bright_green]Marked '{args.topic}' as {result_text} review[/bright_green]")
+                stats = self.spaced_repetition.get_topic_stats(topic)
+                self.console.print(f"[bright_green]Marked '{topic}' as {result_text} review. "
+                                   f"Next review in {stats['current_interval']} day{'s' if stats['current_interval'] != 1 else ''}.[/bright_green]")
             else:
                 self.console.print(f"[yellow]Topic '{args.topic}' not found in review schedule[/yellow]")
         
@@ -965,7 +968,8 @@ class SyllaboMain:
                     f"Total Reviews: {stats['total_reviews']}\n"
                     f"Success Streak: {stats['success_streak']}\n"
                     f"Next Review: {stats['next_review_date']}\n"
-                    f"Current Interval: {stats['current_interval']} days",
+                    f"Current Interval: {stats['current_interval']} days"
+                    + self._recent_reviews_line(stats['topic_name']),
                     title=f"Stats for {stats['topic_name']}",
                     border_style="bright_blue"
                 )
@@ -993,12 +997,20 @@ class SyllaboMain:
                 self.console.print("[red]Error: Topic is required for removal[/red]")
                 return
             
-            success = self.spaced_repetition.remove_topic(args.topic)
+            topic = self.spaced_repetition.resolve(args.topic) or args.topic
+            success = self.spaced_repetition.remove_topic(topic)
             if success:
-                self.console.print(f"[bright_green]Removed '{args.topic}' from review schedule[/bright_green]")
+                self.console.print(f"[bright_green]Removed '{topic}' from review schedule[/bright_green]")
             else:
                 self.console.print(f"[yellow]Topic '{args.topic}' not found in review schedule[/yellow]")
     
+    def _recent_reviews_line(self, topic):
+        recent = self.spaced_repetition.get_review_history(topic, days=365)[:8]
+        if not recent:
+            return ""
+        marks = " ".join("pass" if r['success'] else "fail" for r in recent)
+        return f"\nLast reviews (newest first): {marks}"
+
     async def _handle_goals_command(self, args):
         """Handle goals command from CLI"""
         if not args.action:

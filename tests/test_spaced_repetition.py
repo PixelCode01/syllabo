@@ -79,3 +79,39 @@ def test_new_topic_is_not_shown_as_due(engine):
 
     engine.items["Heaps"].next_review = (datetime.now() - timedelta(hours=1)).isoformat()
     assert engine.get_topic_stats("Heaps")["days_until_review"] == 0
+
+
+def test_review_history_is_recorded(engine, tmp_path):
+    engine.add_topic("Heaps")
+    engine.mark_review("Heaps", success=True)
+    engine.mark_review("Heaps", success=False)
+
+    history = engine.get_review_history("Heaps")
+    assert [h["success"] for h in history] == [False, True]  # newest first
+    assert history[0]["interval_after"] == SpacedRepetitionEngine.INTERVALS[0]
+
+    reloaded = SpacedRepetitionEngine(data_file=engine.data_file)
+    assert reloaded.get_review_history("Heaps") == history
+
+
+def test_old_data_without_history_still_loads(tmp_path):
+    import json
+    path = tmp_path / "sr.json"
+    item = {
+        "topic_name": "Tries", "description": "", "last_review": "", "next_review": datetime.now().isoformat(),
+        "interval_index": 0, "review_count": 0, "success_streak": 0, "total_successes": 0,
+        "total_reviews": 0, "created_at": datetime.now().isoformat(),
+    }
+    path.write_text(json.dumps({"Tries": item}))
+    engine = SpacedRepetitionEngine(data_file=str(path))
+    assert engine.get_review_history("Tries") == []
+    assert engine.mark_review("Tries", success=True)
+
+
+def test_topic_names_match_ignoring_case(engine):
+    engine.add_topic("Binary Search")
+    assert engine.mark_review("binary search", success=True)
+    assert engine.items["Binary Search"].total_reviews == 1
+    assert engine.get_topic_stats("BINARY SEARCH")["topic_name"] == "Binary Search"
+    assert engine.remove_topic("binary SEARCH")
+    assert engine.items == {}
