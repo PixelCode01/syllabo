@@ -319,6 +319,11 @@ def create_parser():
         help='Number of questions to generate (default: 5)'
     )
     quiz_parser.add_argument(
+        '--print',
+        action='store_true',
+        help='Print the questions and an answer key as Markdown instead of asking them'
+    )
+    quiz_parser.add_argument(
         '--content-file', 
         help='File with content to base quiz on (supports PDF, DOC, DOCX, or plain text)'
     )

@@ -510,80 +510,100 @@ class SyllaboMain:
         except Exception as e:
             self.console.print(f"[bright_red]Error: {e}[/bright_red]")
     
-    async def _take_quiz(self, quiz_data):
-        """Take an interactive quiz"""
+    async def _take_quiz(self, quiz_data, print_only=False):
+        """Take an interactive quiz, or print it with the answers (print_only)"""
         questions = quiz_data.get('questions', [])
         if not questions:
             self.console.print(f"[yellow]{quiz_data.get('error') or 'No questions available.'}[/yellow]")
+            return
+
+        if print_only:
+            from src.quiz_format import quiz_to_markdown
+            print(quiz_to_markdown(quiz_data), end="")
             return
 
         self.console.print(f"\n[bold bright_green]{quiz_data.get('title', 'Quiz')}[/bold bright_green]")
         
         score = 0
         total = len(questions)
+        answered = 0
         
         for i, question in enumerate(questions, 1):
-            self.console.print(f"\n[bold bright_cyan]Question {i}/{total}:[/bold bright_cyan]")
-            self.console.print(question.get('question', ''))
-            
-            question_type = question.get('type', 'multiple_choice')
-            is_correct = False
-            
-            if question_type == 'multiple_choice':
-                options = question.get('options', [])
-                if options:
-                    for j, option in enumerate(options, 1):
-                        self.console.print(f"  {j}. {option}")
-                    
-                    try:
-                        answer = int(Prompt.ask("[bright_yellow]Your answer[/bright_yellow]"))
-                        correct_index = question.get('correct_answer', 0)  # 0-based index
-                        correct_display = correct_index + 1  # Convert to 1-based for display
-                        
-                        if answer == correct_display:
-                            self.console.print("[bright_green]Correct![/bright_green]")
-                            is_correct = True
-                        else:
-                            correct_option = options[correct_index] if correct_index < len(options) else "Unknown"
-                            self.console.print(f"[bright_red]Incorrect. The correct answer was {correct_display}: {correct_option}[/bright_red]")
-                            
-                    except ValueError:
-                        self.console.print("[red]Invalid answer[/red]")
-                        
-            elif question_type == 'true_false':
-                answer = Prompt.ask("[bright_yellow]True or False (T/F)[/bright_yellow]").upper().strip()
-                correct_answer = question.get('correct_answer', True)
-                
-                if (answer == 'T' and correct_answer) or (answer == 'F' and not correct_answer):
-                    self.console.print("[bright_green]Correct![/bright_green]")
-                    is_correct = True
-                else:
-                    correct_text = "True" if correct_answer else "False"
-                    self.console.print(f"[bright_red]Incorrect. The correct answer was {correct_text}[/bright_red]")
-                    
-            elif question_type == 'short_answer':
-                answer = Prompt.ask("[bright_yellow]Your answer[/bright_yellow]").strip()
-                correct_answer = question.get('correct_answer', '')
-                
-                # Simple keyword matching for short answers
-                if self._check_short_answer_match(answer, correct_answer):
-                    self.console.print("[bright_green]Correct![/bright_green]")
-                    is_correct = True
-                else:
-                    self.console.print(f"[bright_red]Incorrect. Expected: {correct_answer}[/bright_red]")
-            
-            # Show explanation if available
-            explanation = question.get('explanation', '')
-            if explanation:
-                self.console.print(f"[dim]{explanation}[/dim]")
-            
+            try:
+                is_correct = self._ask_quiz_question(i, total, question)
+            except (EOFError, KeyboardInterrupt):
+                # input ran out (piped input, Ctrl+D) or the user quit
+                self.console.print("\n[yellow]Quiz stopped.[/yellow]")
+                break
+            answered += 1
             if is_correct:
                 score += 1
-        
-        # Show final score
-        percentage = (score / total) * 100
+
+        if not answered:
+            self.console.print("[dim]Tip: use --print to get the questions and answers without answering them here.[/dim]")
+            return
+        percentage = (score / answered) * 100
         self.console.print(f"\n[bold bright_green]Quiz Complete![/bold bright_green]")
-        self.console.print(f"Score: {score}/{total} ({percentage:.1f}%)")
+        note = f" ({answered} of {total} answered)" if answered < total else ""
+        self.console.print(f"Score: {score}/{answered} ({percentage:.1f}%){note}")
+
+    def _ask_quiz_question(self, i, total, question) -> bool:
+        """Show one question, read the answer and say whether it was right."""
+        self.console.print(f"\n[bold bright_cyan]Question {i}/{total}:[/bold bright_cyan]")
+        self.console.print(question.get('question', ''))
+        
+        question_type = question.get('type', 'multiple_choice')
+        is_correct = False
+        
+        if question_type == 'multiple_choice':
+            options = question.get('options', [])
+            if options:
+                for j, option in enumerate(options, 1):
+                    self.console.print(f"  {j}. {option}")
+                
+                try:
+                    answer = int(Prompt.ask("[bright_yellow]Your answer[/bright_yellow]"))
+                    correct_index = question.get('correct_answer', 0)  # 0-based index
+                    correct_display = correct_index + 1  # Convert to 1-based for display
+                    
+                    if answer == correct_display:
+                        self.console.print("[bright_green]Correct![/bright_green]")
+                        is_correct = True
+                    else:
+                        correct_option = options[correct_index] if correct_index < len(options) else "Unknown"
+                        self.console.print(f"[bright_red]Incorrect. The correct answer was {correct_display}: {correct_option}[/bright_red]")
+                        
+                except ValueError:
+                    self.console.print("[red]Invalid answer[/red]")
+                    
+        elif question_type == 'true_false':
+            answer = Prompt.ask("[bright_yellow]True or False (T/F)[/bright_yellow]").upper().strip()
+            correct_answer = question.get('correct_answer', True)
+            
+            if (answer == 'T' and correct_answer) or (answer == 'F' and not correct_answer):
+                self.console.print("[bright_green]Correct![/bright_green]")
+                is_correct = True
+            else:
+                correct_text = "True" if correct_answer else "False"
+                self.console.print(f"[bright_red]Incorrect. The correct answer was {correct_text}[/bright_red]")
+                
+        elif question_type == 'short_answer':
+            answer = Prompt.ask("[bright_yellow]Your answer[/bright_yellow]").strip()
+            correct_answer = question.get('correct_answer', '')
+            
+            # Simple keyword matching for short answers
+            if self._check_short_answer_match(answer, correct_answer):
+                self.console.print("[bright_green]Correct![/bright_green]")
+                is_correct = True
+            else:
+                self.console.print(f"[bright_red]Incorrect. Expected: {correct_answer}[/bright_red]")
+        
+        # Show explanation if available
+        explanation = question.get('explanation', '')
+        if explanation:
+            self.console.print(f"[dim]{explanation}[/dim]")
+        
+        return is_correct
     
     def _check_short_answer_match(self, user_answer: str, correct_answer: str) -> bool:
         """Check if short answer matches expected answer"""
@@ -1116,7 +1136,7 @@ class SyllaboMain:
                 quiz_data = await self.quiz_generator.generate_quiz(args.topic, num_questions)
             
             if quiz_data:
-                await self._take_quiz(quiz_data)
+                await self._take_quiz(quiz_data, print_only=getattr(args, 'print', False))
             else:
                 self.console.print("[yellow]Could not generate quiz for this topic[/yellow]")
         
@@ -1137,7 +1157,7 @@ class SyllaboMain:
                     quiz_data = await self.quiz_generator.generate_quiz_from_content(content, topic_name, num_questions)
                 
                 if quiz_data:
-                    await self._take_quiz(quiz_data)
+                    await self._take_quiz(quiz_data, print_only=getattr(args, 'print', False))
                 else:
                     self.console.print("[yellow]Could not generate quiz from this file[/yellow]")
                     
