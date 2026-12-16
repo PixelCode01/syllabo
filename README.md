@@ -29,6 +29,9 @@ spaced repetition.
   days). Getting a review right moves the topic up one box, getting it wrong
   moves it down one. `review stats --topic` shows the last few results, and
   topic names match without regard to case.
+- **Notes per topic**: `notes add/show/list/delete/export`. Topic names match
+  without regard to case. `quiz --topic` builds its questions from your notes
+  when there are any, so it works without a Gemini key.
 - **Study tools**: Pomodoro sessions, goals, bookmarks with timestamps and
   notes, and export to CSV/HTML/Markdown. `progress` shows your quiz scores,
   study time, reviews from the last week and your daily streak, and goals
@@ -72,6 +75,8 @@ python main.py quiz --topic "Operating Systems" --num-questions 10    # needs a 
 python main.py quiz --content-file os_notes.txt --num-questions 5    # works offline
 python main.py quiz --content-file os_notes.txt --print > quiz.md   # questions + answer key, no prompts
 python main.py plan --exam 2026-05-31 --out plan.ics   # topics spread over the days left
+python main.py notes add --topic "Paging" --text "..."   # or --file lecture.pdf
+python main.py quiz --topic "Paging"                # uses your notes, works offline
 python main.py review due
 python main.py review start                         # answer each due topic: y / n / skip
 python main.py review mark --topic "Graphs" --success

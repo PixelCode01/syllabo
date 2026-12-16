@@ -334,6 +334,27 @@ def create_parser():
         help='Quiz source: topics (from database), syllabus (from file), or text (direct input)'
     )
 
+    # Notes command
+    notes_parser = subparsers.add_parser(
+        'notes',
+        help='Your own notes per topic',
+        description='Keep notes per topic. quiz --topic uses them, so it works without a Gemini key.'
+    )
+    notes_sub = notes_parser.add_subparsers(dest='action', help='Notes actions')
+    add_notes = notes_sub.add_parser('add', help='Add a note to a topic')
+    add_notes.add_argument('--topic', required=True, help='Topic name')
+    add_notes.add_argument('--text', help='The note (or use --file)')
+    add_notes.add_argument('--file', help='Read the note from a file (text, PDF, DOCX)')
+    show_notes = notes_sub.add_parser('show', help="Show a topic's notes")
+    show_notes.add_argument('--topic', required=True, help='Topic name')
+    notes_sub.add_parser('list', help='Topics that have notes')
+    delete_notes = notes_sub.add_parser('delete', help="Delete one note, or all of a topic's notes")
+    delete_notes.add_argument('--topic', required=True, help='Topic name')
+    delete_notes.add_argument('--number', type=int, help='Note number from notes show (default: all)')
+    export_notes = notes_sub.add_parser('export', help='Write notes as Markdown')
+    export_notes.add_argument('--topic', help='Only this topic')
+    export_notes.add_argument('--out', help='File to write (default: print)')
+
     # Progress command
     progress_parser = subparsers.add_parser(
         'progress', 
