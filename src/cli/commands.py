@@ -395,7 +395,7 @@ def create_parser():
     
     # Export bookmarks subcommand
     export_bookmarks_parser = bookmarks_subparsers.add_parser('export', help='Export bookmarks')
-    export_bookmarks_parser.add_argument('--format', choices=['json', 'csv'], default='json', help='Export format')
+    export_bookmarks_parser.add_argument('--format', choices=['json', 'csv', 'markdown'], default='json', help='Export format')
 
     # Session command
     session_parser = subparsers.add_parser(

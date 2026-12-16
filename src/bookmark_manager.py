@@ -1,3 +1,4 @@
+import os
 from typing import Dict, List, Optional
 import json
 from datetime import datetime
@@ -133,7 +134,8 @@ class BookmarkManager:
     
     def _export_json(self) -> str:
         """Export bookmarks as JSON"""
-        filename = f"bookmarks_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        os.makedirs("exports", exist_ok=True)
+        filename = os.path.join("exports", f"bookmarks_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json")
         
         export_data = {
             "exported_at": datetime.now().isoformat(),
@@ -150,7 +152,9 @@ class BookmarkManager:
         """Export bookmarks as CSV"""
         import csv
         
-        filename = f"bookmarks_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+        os.makedirs("exports", exist_ok=True)
+        
+        filename = os.path.join("exports", f"bookmarks_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv")
         
         with open(filename, 'w', newline='', encoding='utf-8') as f:
             writer = csv.writer(f)
@@ -171,7 +175,8 @@ class BookmarkManager:
     
     def _export_markdown(self) -> str:
         """Export bookmarks as Markdown"""
-        filename = f"bookmarks_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
+        os.makedirs("exports", exist_ok=True)
+        filename = os.path.join("exports", f"bookmarks_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md")
         
         with open(filename, 'w', encoding='utf-8') as f:
             f.write("# Video Bookmarks\n\n")

@@ -1,3 +1,5 @@
+import json
+import os
 from typing import Dict, List, Optional
 import time
 from datetime import datetime, timedelta
@@ -21,11 +23,16 @@ class StudySession:
 class StudySessionManager:
     """Manages interactive study sessions with Pomodoro technique"""
     
-    def __init__(self, spaced_repetition: SpacedRepetitionEngine = None):
+    # The active session is saved here so `session start` and a later
+    # `session end` (separate runs of the CLI) refer to the same session.
+    STATE_FILE = os.path.join("data", "current_session.json")
+
+    def __init__(self, spaced_repetition: SpacedRepetitionEngine = None, state_file: Optional[str] = None):
         self.spaced_repetition = spaced_repetition or SpacedRepetitionEngine()
         self.notifications = NotificationSystem()
         self.logger = SyllaboLogger("study_session")
-        self.current_session: Optional[StudySession] = None
+        self.state_file = state_file or self.STATE_FILE
+        self.current_session: Optional[StudySession] = self._load_state()
         
         # Pomodoro settings
         self.work_duration = 25  # minutes
@@ -33,6 +40,28 @@ class StudySessionManager:
         self.long_break = 15     # minutes
         self.sessions_until_long_break = 4
     
+    def _load_state(self) -> Optional[StudySession]:
+        try:
+            with open(self.state_file) as f:
+                data = json.load(f)
+            data["start_time"] = datetime.fromisoformat(data["start_time"])
+            return StudySession(**data)
+        except (OSError, ValueError, TypeError, KeyError):
+            return None
+
+    def _save_state(self) -> None:
+        if self.current_session is None:
+            try:
+                os.remove(self.state_file)
+            except FileNotFoundError:
+                pass
+            return
+        os.makedirs(os.path.dirname(self.state_file) or ".", exist_ok=True)
+        data = dict(self.current_session.__dict__)
+        data["start_time"] = self.current_session.start_time.isoformat()
+        with open(self.state_file, "w") as f:
+            json.dump(data, f)
+
     def start_study_session(self, topic: str, planned_duration: int = 25) -> StudySession:
         """Start a new study session"""
         if self.current_session and self.current_session.completion_status == "in_progress":
@@ -45,6 +74,7 @@ class StudySessionManager:
             planned_duration=planned_duration
         )
         
+        self._save_state()
         self.logger.info(f"Started study session for: {topic}")
         self.notifications.send_notification(
             "Study Session Started",
@@ -61,6 +91,7 @@ class StudySessionManager:
         break_duration = self.short_break if break_type == "short" else self.long_break
         
         self.current_session.breaks_taken += 1
+        self._save_state()
         self.notifications.send_notification(
             f"{break_type.title()} Break Time",
             f"Take a {break_duration} minute break. You've earned it!"
@@ -98,6 +129,7 @@ class StudySessionManager:
         
         # Reset current session
         self.current_session = None
+        self._save_state()
         
         return session_summary
     
