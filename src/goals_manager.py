@@ -83,7 +83,6 @@ class GoalsManager:
         goal = self.goals[goal_id]
         goal.current_value += progress_increment
         
-        # Check if goal is completed
         if goal.current_value >= goal.target_value and not goal.completed:
             goal.completed = True
             goal.completed_at = datetime.now().isoformat()

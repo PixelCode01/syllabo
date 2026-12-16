@@ -8,9 +8,8 @@ Main entry point for all features
 import os
 import sys
 import asyncio
-import time
 from datetime import datetime
-from typing import Dict, List, Any
+from typing import Dict, List
 from dotenv import load_dotenv
 from rich.console import Console
 from rich.panel import Panel
@@ -42,43 +41,19 @@ from src.youtube_client import YouTubeClient
 from src.config_manager import ConfigManager
 from src.resource_manager import ResourceManager
 from src.persistent_quiz_manager import PersistentQuizManager
-from src.enhanced_video_search import EnhancedVideoSearch
-from src.ai_learning_engine import AILearningEngine
-from src.adaptive_quiz_engine import AdaptiveQuizEngine
-from src.learning_analytics_dashboard import LearningAnalyticsDashboard
-from src.predictive_learning_intelligence import PredictiveLearningIntelligence
+from src.topic_video_search import TopicVideoSearch
 
 class SyllaboMain:
     """Main application class with all features"""
     
-    async def _safe_execute_command(self, command_func, *args, **kwargs):
-        """Safely execute a command with proper error handling"""
-        try:
-            return await command_func(*args, **kwargs)
-        except KeyboardInterrupt:
-            self.console.print("\n[yellow]Operation cancelled by user[/yellow]")
-            return False
-        except FileNotFoundError as e:
-            self.console.print(f"[red]File not found: {e}[/red]")
-            return False
-        except PermissionError as e:
-            self.console.print(f"[red]Permission denied: {e}[/red]")
-            return False
-        except Exception as e:
-            self.console.print(f"[red]Unexpected error: {e}[/red]")
-            self.logger.error(f"Command execution error: {e}")
-            return False
-
     def __init__(self):
         self.console = Console()
         self.logger = SyllaboLogger("main")
         
-        # Initialize core components
         self.db = SyllaboDatabase()
         self.ai_client = AIClient()
         self.syllabus_parser = SyllabusParser()
         
-        # Initialize feature modules
         self.spaced_repetition = SpacedRepetitionEngine()
         self.quiz_generator = QuizGenerator(self.ai_client, self.db)
         self.progress_dashboard = ProgressDashboard(self.db, self.spaced_repetition)
@@ -87,41 +62,22 @@ class SyllaboMain:
         self.bookmark_manager = BookmarkManager()
         self.study_session_manager = StudySessionManager(self.spaced_repetition)
         
-        # Initialize new enhanced modules
         self.notes_generator = NotesGenerator(self.ai_client)
         self.youtube_client = YouTubeClient()
         self.video_analyzer = VideoAnalyzer(self.ai_client)
         self.resource_finder = ResourceFinder(self.ai_client)
         self.config_manager = ConfigManager()
         
-        # Initialize enhanced resource and quiz management
         self.resource_manager = ResourceManager()
         self.persistent_quiz_manager = PersistentQuizManager(self.ai_client)
-        self.enhanced_video_search = EnhancedVideoSearch()
-        
-        # Initialize AI-powered learning features
-        self.ai_learning_engine = AILearningEngine(self.ai_client, self.db)
-        self.adaptive_quiz_engine = AdaptiveQuizEngine(self.ai_client, self.db)
-        self.learning_analytics = LearningAnalyticsDashboard(self.ai_client, self.db)
-        self.predictive_intelligence = PredictiveLearningIntelligence(self.ai_client, self.db)
-    
-    def reload_ai_client(self):
-        """Reload AI client after configuration changes"""
-        self.ai_client.reload_config()
-        # Update components that use AI client
-        self.quiz_generator.ai_client = self.ai_client
-        self.notes_generator.ai_client = self.ai_client
-        self.video_analyzer.ai_client = self.ai_client
-        self.resource_finder.ai_client = self.ai_client
+        self.topic_video_search = TopicVideoSearch()
     
     def print_banner(self):
-        """Print enhanced application banner"""
+        """Print application banner"""
         banner_text = Text()
         banner_text.append("SYLLABO", style="bold cyan")
         banner_text.append("\n")
-        banner_text.append("AI-Powered Learning Assistant", style="bold white")
-        banner_text.append("\n")
-        banner_text.append("Your comprehensive educational resource manager", style="dim")
+        banner_text.append("Syllabus to study plan: topics, videos, quizzes and reviews", style="white")
         
         banner_panel = Panel(
             Align.center(banner_text),
@@ -132,7 +88,6 @@ class SyllaboMain:
         )
         
         self.console.print(banner_panel)
-        self.console.print("[dim]Ready to start learning![/dim]")
         self.console.print()
     
     def show_interactive_menu(self):
@@ -140,28 +95,22 @@ class SyllaboMain:
         self.console.print(Rule("[bold bright_cyan]Main Menu[/bold bright_cyan]", style="bright_cyan"))
         
         menu_options = [
-            ("1", "analyze", "Analyze Syllabus", "Process syllabus and find learning resources with direct links"),
+            ("1", "analyze", "Analyze Syllabus", "Pull topics from a syllabus and find videos for each"),
             ("2", "quiz", "Interactive Quizzes", "Generate quizzes from topics, syllabus, or text"),
             ("3", "saved_quizzes", "Saved Quizzes", "View and retake your saved quizzes"),
             ("4", "progress", "Progress Dashboard", "View learning progress and analytics"),
             ("5", "goals", "Study Goals", "Manage learning goals and milestones"),
-            ("6", "bookmarks", "Smart Bookmarks", "Manage video bookmarks and notes"),
+            ("6", "bookmarks", "Bookmarks", "Manage video bookmarks and notes"),
             ("7", "session", "Study Sessions", "Pomodoro timer and focus sessions"),
             ("8", "review", "Spaced Repetition", "Review topics using spaced repetition"),
 
             ("9", "saved_resources", "Saved Resources", "View and manage your saved learning resources"),
             ("10", "notes", "Generate Study Notes", "Create notes and questions from content"),
-            ("11", "ai_learning", "AI Learning Paths", "Generate adaptive learning paths with AI"),
-            ("12", "adaptive_quiz", "Adaptive Quizzes", "Take intelligent adaptive quizzes"),
-            ("13", "learning_analytics", "Learning Analytics", "View comprehensive learning analytics"),
-            ("14", "predictions", "Learning Predictions", "Get AI predictions for learning outcomes"),
-            ("15", "demo", "🎯 Features Demo", "Comprehensive demo of all app features for testing"),
-            ("16", "config", "Configuration", "Manage API keys and application settings"),
-            ("17", "help", "Help & Documentation", "Get help and usage information"),
+            ("11", "config", "Configuration", "Manage API keys and application settings"),
+            ("12", "help", "Help", "Commands and usage"),
             ("0", "exit", "Exit", "Exit the application")
         ]
         
-        # Create menu table
         menu_table = Table(
             show_header=True, 
             header_style="bold bright_magenta",
@@ -225,25 +174,12 @@ class SyllaboMain:
                 await self._interactive_session()
             elif command == 'review':
                 await self._interactive_review()
-            elif command == 'enhanced_videos':
-                await self._interactive_enhanced_videos()
             elif command == 'resources':
-                await self._interactive_enhanced_resources()
+                await self._interactive_resource_finder()
             elif command == 'saved_resources':
                 await self._interactive_saved_resources()
             elif command == 'notes':
                 await self._interactive_notes()
-            elif command == 'ai_learning':
-                await self._interactive_ai_learning()
-            elif command == 'adaptive_quiz':
-                await self._interactive_adaptive_quiz()
-            elif command == 'learning_analytics':
-                await self._interactive_learning_analytics()
-            elif command == 'predictions':
-                await self._interactive_predictions()
-            elif command == 'demo':
-                await self._interactive_demo()
-
             elif command == 'config':
                 self._interactive_config()
             else:
@@ -258,7 +194,6 @@ class SyllaboMain:
         """Interactive syllabus analysis"""
         self.console.print(Rule("[bold bright_blue]Syllabus Analysis Setup[/bold bright_blue]"))
         
-        # Get input method
         input_choice = Prompt.ask(
             "[bright_yellow]How would you like to provide your syllabus?[/bright_yellow]",
             choices=["file", "text"],
@@ -271,7 +206,6 @@ class SyllaboMain:
                 self.console.print("[bright_red]File not found. Please check the path.[/bright_red]")
                 return
             
-            # Load and analyze file
             try:
                 with self.console.status("[bright_cyan]Loading syllabus..."):
                     content = self.syllabus_parser.load_from_file(file_path)
@@ -286,7 +220,6 @@ class SyllaboMain:
                 if topics:
                     self.console.print(f"[bright_green]Found {len(topics)} topics[/bright_green]")
                     
-                    # Show topics
                     topics_table = Table(title="Extracted Topics", border_style="bright_green")
                     topics_table.add_column("Topic", style="bright_cyan")
                     topics_table.add_column("Description", style="bright_white")
@@ -302,12 +235,10 @@ class SyllaboMain:
                     
                     self.console.print(topics_table)
                     
-                    # Save to database
                     syllabus_id = self.db.save_syllabus(title, content)
                     self.db.save_topics(syllabus_id, topics)
                     self.console.print("[bright_green]Saved to database[/bright_green]")
                     
-                    # Enhanced analysis workflow - integrate new features
                     await self._comprehensive_analysis_workflow(topics, title)
                     
                 else:
@@ -341,7 +272,6 @@ class SyllaboMain:
                 return
             
             try:
-                # Get syllabus title
                 title = Prompt.ask("[bright_cyan]Syllabus title/subject[/bright_cyan]", default="Custom Syllabus")
                 
                 with self.console.status("[bright_cyan]Extracting topics with AI..."):
@@ -350,7 +280,6 @@ class SyllaboMain:
                 if topics:
                     self.console.print(f"[bright_green]Found {len(topics)} topics[/bright_green]")
                     
-                    # Show topics
                     topics_table = Table(title="Extracted Topics", border_style="bright_green")
                     topics_table.add_column("Topic", style="bright_cyan")
                     topics_table.add_column("Description", style="bright_white")
@@ -366,12 +295,10 @@ class SyllaboMain:
                     
                     self.console.print(topics_table)
                     
-                    # Save to database
                     syllabus_id = self.db.save_syllabus(title, content)
                     self.db.save_topics(syllabus_id, topics)
                     self.console.print("[bright_green]Saved to database[/bright_green]")
                     
-                    # Enhanced analysis workflow for text input
                     await self._comprehensive_analysis_workflow(topics, title)
                 else:
                     self.console.print("[bright_yellow]No topics found[/bright_yellow]")
@@ -399,13 +326,11 @@ class SyllaboMain:
     
     async def _quiz_from_topics(self):
         """Generate quiz from existing database topics"""
-        # Get available topics from database
         topics = self.db.get_all_topics()
         if not topics:
             self.console.print("[yellow]No topics found. Please analyze a syllabus first or use syllabus/text option.[/yellow]")
             return
         
-        # Show available topics
         topics_table = Table(title="Available Topics", border_style="bright_green")
         topics_table.add_column("ID", style="bright_cyan", width=5)
         topics_table.add_column("Topic", style="bright_white")
@@ -443,14 +368,12 @@ class SyllaboMain:
             return
         
         try:
-            # Load syllabus content
             with self.console.status("[bright_cyan]Loading syllabus..."):
                 content = self.syllabus_parser.load_from_file(file_path)
                 title = os.path.basename(file_path)
             
             self.console.print(f"[bright_green]Loaded:[/bright_green] {title}")
             
-            # Get quiz parameters
             topic_name = Prompt.ask("[bright_cyan]Quiz topic/subject[/bright_cyan]", default=title)
             num_questions = int(Prompt.ask("[bright_yellow]Number of questions[/bright_yellow]", default="5"))
             
@@ -492,7 +415,6 @@ class SyllaboMain:
             return
         
         try:
-            # Get quiz parameters
             topic_name = Prompt.ask("[bright_cyan]Quiz topic/subject[/bright_cyan]", default="Study Material")
             num_questions = int(Prompt.ask("[bright_yellow]Number of questions[/bright_yellow]", default="5"))
             
@@ -598,7 +520,6 @@ class SyllaboMain:
             else:
                 self.console.print(f"[bright_red]Incorrect. Expected: {correct_answer}[/bright_red]")
         
-        # Show explanation if available
         explanation = question.get('explanation', '')
         if explanation:
             self.console.print(f"[dim]{explanation}[/dim]")
@@ -628,7 +549,6 @@ class SyllaboMain:
         try:
             progress_data = self.progress_dashboard.get_progress_summary()
             
-            # Display progress summary
             progress_table = Table(title="Learning Progress", border_style="bright_green")
             progress_table.add_column("Metric", style="bright_cyan")
             progress_table.add_column("Value", style="bright_white")
@@ -640,7 +560,6 @@ class SyllaboMain:
             
             self.console.print(progress_table)
             
-            # Show recent activity
             recent_activity = progress_data.get('recent_activity', [])
             if recent_activity:
                 activity_table = Table(title="Recent Activity", border_style="bright_blue")
@@ -706,7 +625,7 @@ class SyllaboMain:
 
     async def _interactive_bookmarks(self):
         """Interactive bookmark management"""
-        self.console.print(Rule("[bold bright_blue]Smart Bookmarks[/bold bright_blue]"))
+        self.console.print(Rule("[bold bright_blue]Bookmarks[/bold bright_blue]"))
         
         action = Prompt.ask(
             "[bright_yellow]What would you like to do?[/bright_yellow]",
@@ -788,7 +707,6 @@ class SyllaboMain:
         """Interactive spaced repetition review"""
         self.console.print(Rule("[bold bright_blue]Spaced Repetition Review[/bold bright_blue]"))
         
-        # Get items due for review
         review_items = self.spaced_repetition.get_due_topics()
         
         if not review_items:
@@ -807,19 +725,16 @@ class SyllaboMain:
             
             Prompt.ask("[dim]Press Enter when ready to mark your review[/dim]", default="")
             
-            # Get user feedback
             difficulty = Prompt.ask(
                 "[bright_yellow]How difficult was this? (1=Easy, 2=Medium, 3=Hard)[/bright_yellow]",
                 choices=["1", "2", "3"],
                 default="2"
             )
             
-            # Update the spaced repetition schedule
             success = int(difficulty) <= 2  # Easy and Medium are considered success
             self.spaced_repetition.mark_review(item.topic_name, success)
         
         self.console.print(f"\n[bright_green]Review session complete![/bright_green]")
-        self.console.print("[dim]Great job! Keep up the consistent practice.[/dim]")
     
     async def _handle_analyze_command(self, args):
         """Handle analyze command from CLI.
@@ -888,7 +803,7 @@ class SyllaboMain:
             extension = {"markdown": "md"}.get(args.export_format, args.export_format)
             safe_title = "".join(c if c.isalnum() else "_" for c in title)[:40]
             filename = f"{safe_title}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.{extension}"
-            path = ExportSystem().export_comprehensive(topics_videos, args.export_format, filename)
+            path = ExportSystem().export_all_topics(topics_videos, args.export_format, filename)
             self.console.print(f"[bright_green]Saved to {path}[/bright_green]")
 
     async def _handle_search_command(self, args):
@@ -898,20 +813,34 @@ class SyllaboMain:
             videos = await self.youtube_client.search_videos(args.topic, args.max_videos)
         except Exception as e:
             self.console.print(f"[red]Search error: {e}[/red]")
-            return
+            videos = []
+
+        if videos:
+            table = Table(title=f"Videos for '{args.topic}'", border_style="bright_green")
+            table.add_column("Title", style="bright_cyan", max_width=50)
+            table.add_column("Channel", style="bright_white", max_width=24)
+            table.add_column("Link", style="bright_blue")
+            for video in videos:
+                table.add_row(video.get('title', 'Unknown'), video.get('channel', 'Unknown'),
+                              f"https://youtu.be/{video.get('id', '')}")
+            self.console.print(table)
+        else:
+            self.console.print("[yellow]No videos found for this topic[/yellow]")
+
+        if getattr(args, 'podcasts', False) or getattr(args, 'papers', False):
+            from src.podcast_integrator import PodcastIntegrator
+            finder = PodcastIntegrator()
+            if args.podcasts:
+                episodes = await asyncio.to_thread(finder.search_podcasts, args.topic, 5)
+                self._print_link_table(f"Podcast episodes for '{args.topic}'", episodes,
+                                       lambda e: e['podcast_name'], "Podcast")
+            if args.papers:
+                papers = await asyncio.to_thread(finder.search_papers, args.topic, 5)
+                self._print_link_table(f"arXiv papers for '{args.topic}'", papers,
+                                       lambda p: p['authors'], "Authors")
 
         if not videos:
-            self.console.print("[yellow]No videos found for this topic[/yellow]")
             return
-
-        table = Table(title=f"Search results for '{args.topic}'", border_style="bright_green")
-        table.add_column("Title", style="bright_cyan", max_width=50)
-        table.add_column("Channel", style="bright_white", max_width=24)
-        table.add_column("Link", style="bright_blue")
-        for video in videos:
-            table.add_row(video.get('title', 'Unknown'), video.get('channel', 'Unknown'),
-                          f"https://youtu.be/{video.get('id', '')}")
-        self.console.print(table)
 
         if args.save:
             from src.export_system import ExportSystem
@@ -919,6 +848,18 @@ class SyllaboMain:
             safe_topic = "".join(c if c.isalnum() else "_" for c in args.topic)[:40]
             path = ExportSystem().export_to_file(videos, args.topic, args.export_format, f"search_{safe_topic}.{extension}")
             self.console.print(f"[bright_green]Results saved to {path}[/bright_green]")
+
+    def _print_link_table(self, title, items, detail, detail_label):
+        if not items:
+            self.console.print(f"[yellow]{title}: nothing found[/yellow]")
+            return
+        table = Table(title=title, border_style="bright_green")
+        table.add_column("Title", style="bright_cyan", max_width=50)
+        table.add_column(detail_label, style="bright_white", max_width=24)
+        table.add_column("Link", style="bright_blue")
+        for item in items:
+            table.add_row(item['title'], detail(item), item['url'])
+        self.console.print(table)
 
     async def _handle_review_command(self, args):
         """Handle review command from CLI"""
@@ -1252,8 +1193,8 @@ class SyllaboMain:
             await self._interactive_bookmarks()
     
     async def _handle_platforms_command(self, args):
-        """Handle platforms command from CLI - redirects to enhanced resources"""
-        await self._interactive_enhanced_resources()
+        """Handle platforms command from CLI - redirects to resources"""
+        await self._interactive_resource_finder()
     
     async def _handle_config_command(self, args):
         """Handle config command from CLI"""
@@ -1267,7 +1208,6 @@ class SyllaboMain:
         
         elif args.config_action == 'youtube':
             if hasattr(args, 'key') and args.key:
-                # Set YouTube API key directly
                 if self.config_manager.update_env_key('YOUTUBE_API_KEY', args.key):
                     self.console.print("[bright_green]✅ YouTube API key updated successfully![/bright_green]")
                 else:
@@ -1278,7 +1218,6 @@ class SyllaboMain:
         
         elif args.config_action == 'gemini':
             if hasattr(args, 'key') and args.key:
-                # Set Gemini API key directly
                 if self.config_manager.update_env_key('GEMINI_API_KEY', args.key):
                     self.console.print("[bright_green]✅ Gemini API key updated successfully![/bright_green]")
                 else:
@@ -1313,7 +1252,7 @@ class SyllaboMain:
             self.console.print(f"[yellow]Unknown config action: {args.config_action}[/yellow]")
     
     def _show_help(self):
-        """Show comprehensive help information"""
+        """Show help information"""
         help_text = """
 [bold bright_cyan]Syllabo - AI-Powered Learning Assistant[/bold bright_cyan]
 
@@ -1326,7 +1265,7 @@ class SyllaboMain:
 • progress   - Learning progress dashboard
 • session    - Study sessions with Pomodoro timer
 • bookmarks  - Smart bookmarks management
-• platforms  - Multi-platform search (redirects to enhanced resources)
+• platforms  - Multi-platform search (redirects to resources)
 
 [bright_white]Examples:[/bright_white]
   python main.py analyze --file syllabus.pdf
@@ -1350,128 +1289,6 @@ For detailed help on any command, use:
         
         self.console.print(help_panel)
     
-    async def _get_analysis_preferences(self) -> Dict:
-        """Get user preferences for comprehensive analysis"""
-        self.console.print("\n[bold bright_yellow]Analysis Preferences[/bold bright_yellow]")
-        
-        preferences = {}
-        
-        # Video analysis preferences
-        preferences['include_videos'] = Prompt.ask(
-            "[bright_cyan]Find and analyze educational videos? (y/n)[/bright_cyan]",
-            default="y"
-        ).lower() == 'y'
-        
-        if preferences['include_videos']:
-            print("\nVideo learning preferences:")
-            print("1. One comprehensive video per topic")
-            print("2. Multiple focused videos per topic")
-            print("3. Playlists and course series")
-            print("4. Let AI decide based on available content")
-            
-            video_pref = Prompt.ask(
-                "[bright_cyan]Choose video preference (1-4)[/bright_cyan]",
-                choices=["1", "2", "3", "4"],
-                default="4"
-            )
-            
-            pref_map = {
-                "1": "single_comprehensive",
-                "2": "multiple_focused", 
-                "3": "playlist_series",
-                "4": "auto_decide"
-            }
-            preferences['video_preference'] = pref_map[video_pref]
-            
-            # Notes generation preferences
-            preferences['generate_notes'] = Prompt.ask(
-                "[bright_cyan]Generate study notes and questions from videos? (y/n)[/bright_cyan]",
-                default="y"
-            ).lower() == 'y'
-        
-        # Resource finder preferences
-        preferences['include_resources'] = Prompt.ask(
-            "[bright_cyan]Find books, courses, and learning materials? (y/n)[/bright_cyan]",
-            default="y"
-        ).lower() == 'y'
-        
-        if preferences['include_resources']:
-            print("\nResource preferences:")
-            print("1. Free resources only")
-            print("2. Paid resources only")
-            print("3. Both free and paid resources")
-            
-            resource_pref = Prompt.ask(
-                "[bright_cyan]Choose resource preference (1-3)[/bright_cyan]",
-                choices=["1", "2", "3"],
-                default="3"
-            )
-            
-            pref_map = {"1": "free", "2": "paid", "3": "both"}
-            preferences['resource_preference'] = pref_map[resource_pref]
-        
-        # Spaced repetition preferences
-        preferences['add_to_spaced_repetition'] = Prompt.ask(
-            "[bright_cyan]Add topics to spaced repetition system? (y/n)[/bright_cyan]",
-            default="y"
-        ).lower() == 'y'
-        
-        return preferences
-    
-    async def _analyze_topic_videos(self, topic_name: str, preferences: Dict):
-        """Analyze videos for a specific topic"""
-        self.console.print(f"[bright_cyan]🎥 Finding videos for: {topic_name}[/bright_cyan]")
-        
-        try:
-            with self.console.status(f"Searching for {topic_name} videos..."):
-                # Search for videos and playlists (reduced for speed)
-                videos = await self.youtube_client.search_videos(topic_name, 5)  # Reduced from 8 to 5
-                playlists = await self.youtube_client.search_playlists(topic_name, 2)  # Reduced from 3 to 2
-                
-                if not videos and not playlists:
-                    self.console.print(f"[yellow]No videos found for {topic_name}[/yellow]")
-                    return None
-                
-                # Analyze content
-                analysis = await self.video_analyzer.analyze_videos_and_playlists(videos, playlists, topic_name)
-                
-                # Display concise results
-                self._display_topic_video_summary(analysis, topic_name)
-                
-                # Prepare detailed results for summary
-                all_content = []
-                
-                # Add primary resource
-                if analysis.get('primary_resource'):
-                    primary = analysis['primary_resource']
-                    primary['is_primary'] = True
-                    all_content.append(primary)
-                
-                # Add supplementary content
-                all_content.extend(analysis.get('supplementary_videos', []))
-                all_content.extend(analysis.get('supplementary_playlists', []))
-                
-                # Generate notes if requested
-                notes_count = 0
-                questions_count = 0
-                if preferences.get('generate_notes', False) and analysis.get('primary_resource'):
-                    notes_result = await self._generate_topic_notes(analysis['primary_resource'], topic_name)
-                    if notes_result:
-                        notes_count = notes_result.get('notes_count', 0)
-                        questions_count = notes_result.get('questions_count', 0)
-                
-                return {
-                    'all_content': all_content,
-                    'topic_coverage_details': analysis.get('topic_coverage_details', {}),
-                    'notes_generated': notes_count > 0,
-                    'notes_count': notes_count,
-                    'questions_count': questions_count
-                }
-                
-        except Exception as e:
-            self.console.print(f"[red]Error analyzing videos for {topic_name}: {e}[/red]")
-            return None
-    
     def _display_topic_video_summary(self, analysis: Dict, topic_name: str):
         """Display concise video analysis summary"""
         primary = analysis.get('primary_resource')
@@ -1480,7 +1297,6 @@ For detailed help on any command, use:
             self.console.print(f"[bright_green]✓ Best {content_type}:[/bright_green] {primary['title']}")
             self.console.print(f"  Channel: {primary['channel']} | Score: {primary.get('composite_score', 0):.1f}/10")
             
-            # Show topic coverage if available
             coverage = analysis.get('topic_coverage_details', {})
             if coverage:
                 completeness = coverage.get('learning_completeness', 0)
@@ -1490,7 +1306,6 @@ For detailed help on any command, use:
                 if missing and len(missing) <= 3:
                     self.console.print(f"  [yellow]Missing: {', '.join(missing)}[/yellow]")
         
-        # Show supplementary content count
         supp_videos = len(analysis.get('supplementary_videos', []))
         supp_playlists = len(analysis.get('supplementary_playlists', []))
         if supp_videos or supp_playlists:
@@ -1499,7 +1314,6 @@ For detailed help on any command, use:
     async def _generate_topic_notes(self, content: Dict, topic_name: str):
         """Generate notes for a topic's primary content"""
         try:
-            # Set preferences for automatic generation
             self.notes_generator.set_user_preferences({
                 'generate_notes': True,
                 'generate_questions': True,
@@ -1509,7 +1323,6 @@ For detailed help on any command, use:
             # Generate notes without status display to avoid conflicts
             notes_data = await self.notes_generator.generate_study_notes(topic_name, content, None)
             
-            # Display concise summary
             notes_count = len(notes_data.get('notes', []))
             questions_count = len(notes_data.get('questions', []))
             concepts_count = len(notes_data.get('key_concepts', []))
@@ -1529,13 +1342,12 @@ For detailed help on any command, use:
     
     async def _find_topic_resources(self, topic_name: str, preferences: Dict):
         """Find learning resources for a specific topic"""
-        self.console.print(f"[bright_cyan]📚 Finding resources for: {topic_name}[/bright_cyan]")
+        self.console.print(f"[bright_cyan]Finding resources for: {topic_name}[/bright_cyan]")
         
         try:
             resource_pref = preferences.get('resource_preference', 'both')
             topic_resources = await self.resource_finder._find_topic_resources(topic_name, resource_pref)
             
-            # Display concise summary
             books_count = len(topic_resources.get('books', []))
             courses_count = len(topic_resources.get('courses', []))
             other_count = len(topic_resources.get('resources', []))
@@ -1543,7 +1355,6 @@ For detailed help on any command, use:
             if books_count or courses_count or other_count:
                 self.console.print(f"[bright_green]✓ Found:[/bright_green] {books_count} books, {courses_count} courses, {other_count} other resources")
                 
-                # Show top resource
                 all_resources = topic_resources.get('books', []) + topic_resources.get('courses', []) + topic_resources.get('resources', [])
                 
                 if all_resources:
@@ -1562,247 +1373,16 @@ For detailed help on any command, use:
             return None
             self.console.print(f"[red]Error finding resources for {topic_name}: {e}[/red]")
     
-    def _add_topic_to_spaced_repetition(self, topic_name: str, topic_data: Dict):
-        """Add topic to spaced repetition system"""
-        try:
-            description = topic_data.get('description', f'Study topic: {topic_name}')
-            success = self.spaced_repetition.add_topic(topic_name, description)
-            
-            if success:
-                self.console.print(f"[bright_green]✓ Added to spaced repetition:[/bright_green] {topic_name}")
-            else:
-                self.console.print(f"[dim]Already in spaced repetition: {topic_name}[/dim]")
-                
-        except Exception as e:
-            self.console.print(f"[red]Error adding to spaced repetition: {e}[/red]")
-    
-    async def _display_comprehensive_summary(self, analysis_results: Dict, preferences: Dict):
-        """Display comprehensive analysis summary with all videos, resources, and coverage details"""
-        self.console.print(f"\n{'='*80}")
-        self.console.print("[bold bright_green]📋 COMPREHENSIVE LEARNING ANALYSIS COMPLETE[/bold bright_green]")
-        self.console.print(f"{'='*80}")
-        
-        # Overview statistics
-        total_videos = len(analysis_results['all_videos'])
-        total_resources = len(analysis_results['all_resources'])
-        total_notes = analysis_results['notes_generated']
-        total_questions = analysis_results['questions_generated']
-        
-        stats_table = Table(title="Analysis Overview", border_style="bright_cyan")
-        stats_table.add_column("Metric", style="bright_white")
-        stats_table.add_column("Count", style="bright_green")
-        
-        stats_table.add_row("Topics Analyzed", str(len(analysis_results['topics'])))
-        stats_table.add_row("Videos Found", str(total_videos))
-        stats_table.add_row("Learning Resources", str(total_resources))
-        stats_table.add_row("Study Notes Generated", str(total_notes))
-        stats_table.add_row("Practice Questions", str(total_questions))
-        
-        self.console.print(stats_table)
-        
-        # Detailed breakdown by topic
-        self.console.print(f"\n[bold bright_magenta]📚 DETAILED TOPIC BREAKDOWN[/bold bright_magenta]")
-        
-        for topic_result in analysis_results['topics']:
-            topic_name = topic_result['name']
-            self.console.print(f"\n[bold bright_cyan]🎯 {topic_name}[/bold bright_cyan]")
-            
-            # Video analysis for this topic
-            if topic_result['videos']:
-                self.console.print(f"[bright_yellow]🎥 Videos ({len(topic_result['videos'])}):[/bright_yellow]")
-                
-                for i, video in enumerate(topic_result['videos'][:3], 1):  # Show top 3
-                    is_primary = video.get('is_primary', False)
-                    marker = "⭐ PRIMARY" if is_primary else f"  {i}."
-                    title = video.get('title', 'Unknown Title')[:60]
-                    channel = video.get('channel', 'Unknown Channel')
-                    url = video.get('url', '#')
-                    
-                    self.console.print(f"    {marker} {title}")
-                    self.console.print(f"        Channel: {channel}")
-                    self.console.print(f"        Link: [link]{url}[/link]")
-                    
-                    # Show what's covered and missing
-                    if is_primary and topic_result['coverage']:
-                        coverage = topic_result['coverage']
-                        completeness = coverage.get('learning_completeness', 0)
-                        self.console.print(f"        Coverage: {completeness:.0f}% of expected topics")
-                        
-                        covered = coverage.get('covered_subtopics', [])
-                        if covered:
-                            covered_text = ', '.join(covered[:3])
-                            if len(covered) > 3:
-                                covered_text += f" + {len(covered)-3} more"
-                            self.console.print(f"        ✅ Covers: {covered_text}")
-                        
-                        missing = coverage.get('missing_subtopics', [])
-                        if missing:
-                            missing_text = ', '.join(missing[:3])
-                            if len(missing) > 3:
-                                missing_text += f" + {len(missing)-3} more"
-                            self.console.print(f"        ❌ Missing: {missing_text}")
-                
-                if len(topic_result['videos']) > 3:
-                    self.console.print(f"    ... and {len(topic_result['videos'])-3} more videos")
-            
-            # Resources for this topic
-            if topic_result['resources']:
-                resources = topic_result['resources']
-                books = resources.get('books', [])
-                courses = resources.get('courses', [])
-                other = resources.get('resources', [])
-                
-                self.console.print(f"[bright_yellow]📚 Learning Resources:[/bright_yellow]")
-                
-                # Show books
-                if books:
-                    self.console.print(f"    📖 Books ({len(books)}):")
-                    for book in books[:2]:  # Show top 2
-                        title = book.get('title', 'Unknown')[:50]
-                        author = book.get('author', 'Unknown Author')
-                        url = book.get('url', '#')
-                        self.console.print(f"        • {title} by {author}")
-                        self.console.print(f"          Link: [link]{url}[/link]")
-                
-                # Show courses
-                if courses:
-                    self.console.print(f"    🎓 Courses ({len(courses)}):")
-                    for course in courses[:2]:  # Show top 2
-                        title = course.get('title', 'Unknown')[:50]
-                        provider = course.get('provider', 'Unknown Provider')
-                        url = course.get('url', '#')
-                        price = course.get('price', 'Unknown')
-                        self.console.print(f"        • {title} - {provider}")
-                        self.console.print(f"          Price: {price} | Link: [link]{url}[/link]")
-                
-                # Show other resources
-                if other:
-                    self.console.print(f"    🔗 Other Resources ({len(other)}):")
-                    for resource in other[:2]:  # Show top 2
-                        title = resource.get('title', 'Unknown')[:50]
-                        url = resource.get('url', '#')
-                        self.console.print(f"        • {title}")
-                        self.console.print(f"          Link: [link]{url}[/link]")
-            
-            if not topic_result['videos'] and not topic_result['resources']:
-                self.console.print("    [dim]No videos or resources found for this topic[/dim]")
-        
-        # Overall coverage analysis
-        self.console.print(f"\n[bold bright_magenta]📊 OVERALL COVERAGE ANALYSIS[/bold bright_magenta]")
-        
-        total_topics = len(analysis_results['topics'])
-        topics_with_videos = len([t for t in analysis_results['topics'] if t['videos']])
-        topics_with_resources = len([t for t in analysis_results['topics'] if t['resources']])
-        
-        coverage_table = Table(title="Learning Coverage", border_style="bright_blue")
-        coverage_table.add_column("Aspect", style="bright_white")
-        coverage_table.add_column("Coverage", style="bright_green")
-        coverage_table.add_column("Status", style="bright_yellow")
-        
-        video_coverage = (topics_with_videos / total_topics * 100) if total_topics > 0 else 0
-        resource_coverage = (topics_with_resources / total_topics * 100) if total_topics > 0 else 0
-        
-        video_status = "Excellent" if video_coverage >= 80 else "Good" if video_coverage >= 60 else "Needs Improvement"
-        resource_status = "Excellent" if resource_coverage >= 80 else "Good" if resource_coverage >= 60 else "Needs Improvement"
-        
-        coverage_table.add_row("Video Content", f"{video_coverage:.0f}% ({topics_with_videos}/{total_topics} topics)", video_status)
-        coverage_table.add_row("Learning Resources", f"{resource_coverage:.0f}% ({topics_with_resources}/{total_topics} topics)", resource_status)
-        
-        self.console.print(coverage_table)
-        
-        # Recommendations based on gaps
-        self.console.print(f"\n[bold bright_magenta]💡 RECOMMENDATIONS[/bold bright_magenta]")
-        
-        if video_coverage < 80:
-            missing_video_topics = [t['name'] for t in analysis_results['topics'] if not t['videos']]
-            if missing_video_topics:
-                self.console.print(f"[yellow]📹 Consider searching for additional videos on:[/yellow]")
-                for topic in missing_video_topics[:3]:
-                    self.console.print(f"    • {topic}")
-        
-        if resource_coverage < 80:
-            missing_resource_topics = [t['name'] for t in analysis_results['topics'] if not t['resources']]
-            if missing_resource_topics:
-                self.console.print(f"[yellow]📚 Look for additional books/courses on:[/yellow]")
-                for topic in missing_resource_topics[:3]:
-                    self.console.print(f"    • {topic}")
-        
-        # Next steps
-        self.console.print(f"\n[bold bright_green]🚀 NEXT STEPS[/bold bright_green]")
-        
-        if preferences.get('add_to_spaced_repetition'):
-            due_count = len(self.spaced_repetition.get_due_topics())
-            if due_count > 0:
-                self.console.print(f"• Review {due_count} topics due for spaced repetition (Menu option 8)")
-            else:
-                self.console.print("• Start reviewing topics tomorrow using spaced repetition (Menu option 8)")
-        
-        self.console.print("• Watch primary videos and take detailed notes")
-        self.console.print("• Use generated study questions for self-assessment")
-        self.console.print("• Explore recommended books and courses for deeper learning")
-        self.console.print("• Set learning goals to track your progress (Menu option 4)")
-        self.console.print("• Start focused study sessions with Pomodoro timer (Menu option 7)")
-        
-        self.console.print(f"\n[bright_green]🎉 Your comprehensive learning plan is ready![/bright_green]")
-        self.console.print("[dim]All data has been saved and is accessible from the main menu.[/dim]")
-    
-
-    
-    async def _interactive_resources(self):
-        """Interactive resource finder"""
-        self.console.print(Rule("[bold bright_blue]Resource Finder[/bold bright_blue]"))
-        
-        # Get topics from database or user input
-        topics = self.db.get_all_topics()
-        
-        if topics:
-            self.console.print("[bright_green]Found topics from your syllabus:[/bright_green]")
-            for i, topic in enumerate(topics[:10], 1):
-                self.console.print(f"{i}. {topic.get('name', 'Unknown')}")
-            
-            use_existing = Prompt.ask(
-                "[bright_yellow]Use existing topics? (y/n)[/bright_yellow]",
-                default="y"
-            ).lower() == 'y'
-            
-            if use_existing:
-                topic_names = [topic.get('name', '') for topic in topics[:10]]
-            else:
-                topic_input = Prompt.ask("[bright_cyan]Enter topics (comma-separated)[/bright_cyan]")
-                topic_names = [t.strip() for t in topic_input.split(',') if t.strip()]
-        else:
-            topic_input = Prompt.ask("[bright_cyan]Enter topics to find resources for (comma-separated)[/bright_cyan]")
-            topic_names = [t.strip() for t in topic_input.split(',') if t.strip()]
-        
-        if not topic_names:
-            self.console.print("[red]No topics provided[/red]")
-            return
-        
-        # Ask for resource preference
-        preference = self.resource_finder._ask_user_preference()
-        
-        with self.console.status(f"[bright_cyan]Finding resources for {len(topic_names)} topics..."):
-            try:
-                resources = await self.resource_finder.find_resources_for_syllabus(topic_names, preference)
-                
-                # Display results using the built-in display method
-                self.resource_finder.display_resources(resources)
-                
-            except Exception as e:
-                self.console.print(f"[red]Resource search error: {e}[/red]")
-    
     async def _interactive_notes(self):
         """Interactive notes generation"""
         self.console.print(Rule("[bold bright_blue]Generate Study Notes[/bold bright_blue]"))
         
-        # Get user preferences
         preferences = self.notes_generator.ask_user_preferences()
         
         if not preferences.get('generate_notes') and not preferences.get('generate_questions'):
             self.console.print("[yellow]No content generation selected[/yellow]")
             return
         
-        # Get topic and content
         topic = Prompt.ask("[bright_cyan]Enter topic for note generation[/bright_cyan]")
         if not topic:
             self.console.print("[red]No topic provided[/red]")
@@ -1835,7 +1415,6 @@ For detailed help on any command, use:
             # Manual content input
             content_text = Prompt.ask("[bright_cyan]Enter content text or description[/bright_cyan]")
             if content_text:
-                # Create a mock video object
                 mock_video = {
                     'title': f"Manual content for {topic}",
                     'description': content_text,
@@ -1870,36 +1449,16 @@ For detailed help on any command, use:
             for tip in notes_data['study_tips']:
                 self.console.print(f"• {tip}")
     
-    async def _interactive_demo(self):
-        """Launch comprehensive features demo"""
-        self.console.print(Rule("[bold bright_green]🎯 Syllabo Features Demo[/bold bright_green]"))
-        
-        self.console.print("[bright_cyan]Welcome to the Syllabo Features Demo![/bright_cyan]")
-        self.console.print("[bright_white]This comprehensive demo will showcase all features of the application.[/bright_white]\n")
-        
-        try:
-            # Import and run the demo
-            from demo_all_features import ComprehensiveFeaturesDemo
-            
-            demo = ComprehensiveFeaturesDemo()
-            await demo.run_demo()
-            
-        except ImportError:
-            self.console.print("[red]Demo module not found. Please ensure demo_all_features.py is available.[/red]")
-        except Exception as e:
-            self.console.print(f"[red]Demo error: {e}[/red]")
-            self.logger.error(f"Demo execution error: {e}")
-    
     def _interactive_config(self):
         """Interactive configuration management"""
         self.config_manager.show_config_menu()
     
     async def _comprehensive_analysis_workflow(self, topics: List[Dict], syllabus_title: str):
-        """Enhanced comprehensive analysis workflow with resource saving"""
+        """Comprehensive analysis workflow with resource saving"""
         if not topics:
             return
         
-        self.console.print(Rule("[bold bright_green]Enhanced Resource Discovery[/bold bright_green]"))
+        self.console.print(Rule("[bold bright_green]Resource Discovery[/bold bright_green]"))
         
         # Ask user if they want to find resources with direct links
         find_resources = Prompt.ask(
@@ -1916,8 +1475,8 @@ For detailed help on any command, use:
                 # Find resources for all topics
                 all_resources = await self.resource_finder.find_resources_for_syllabus(topic_names, 'both')
                 
-                # Use enhanced video search for comprehensive coverage
-                youtube_resources = await self._enhanced_video_search_for_syllabus(syllabus_title, topic_names)
+                # Use video search for coverage
+                youtube_resources = await self._search_videos_for_syllabus(syllabus_title, topic_names)
                 
                 # Combine resources
                 combined_resources = self._combine_all_resources(all_resources, youtube_resources)
@@ -1925,10 +1484,9 @@ For detailed help on any command, use:
             if combined_resources:
                 self.console.print(f"[bright_green]Found resources for {syllabus_title}![/bright_green]")
                 
-                # Display summary with enhanced video information
                 self._display_resource_summary(combined_resources)
                 
-                # Show detailed video breakdown if enhanced search was used
+                # Show detailed video breakdown if search was used
                 if 'study_order' in combined_resources:
                     self._display_enhanced_video_results(combined_resources)
                 
@@ -1940,7 +1498,6 @@ For detailed help on any command, use:
                 )
                 
                 if save_resources == "yes":
-                    # Save resources in multiple formats
                     saved_files = self.resource_manager.save_learning_resources(
                         syllabus_title, combined_resources, include_links=True
                     )
@@ -1949,7 +1506,7 @@ For detailed help on any command, use:
                     for format_type, file_path in saved_files.items():
                         self.console.print(f"  📄 {format_type.upper()}: {file_path}")
                     
-                    self.console.print("\n[bright_cyan]💡 You can now:[/bright_cyan]")
+                    self.console.print("\n[bright_cyan]You can now:[/bright_cyan]")
                     self.console.print("  • Click links in the HTML file to go directly to resources")
                     self.console.print("  • Reference the text file anytime")
                     self.console.print("  • Import the CSV into spreadsheet apps")
@@ -1983,33 +1540,33 @@ For detailed help on any command, use:
         
         return youtube_resources
     
-    async def _enhanced_video_search_for_syllabus(self, syllabus_title: str, topic_names: List[str]) -> Dict:
-        """Use enhanced video search for comprehensive syllabus coverage"""
+    async def _search_videos_for_syllabus(self, syllabus_title: str, topic_names: List[str]) -> Dict:
+        """Use video search for syllabus coverage"""
         try:
             # Create syllabus text from topic names
             syllabus_text = f"{syllabus_title}. Topics: {', '.join(topic_names)}"
             
-            # Use enhanced search
-            search_results = await self.enhanced_video_search.comprehensive_topic_search(
+            # Use search
+            search_results = await self.topic_video_search.search_topics(
                 syllabus_text, max_videos_per_topic=4
             )
             
             # Convert to expected format
             youtube_resources = {
                 'videos': search_results.get('comprehensive_videos', []),
-                'playlists': [],  # Enhanced search focuses on videos
+                'playlists': [],  # Search focuses on videos
                 'topic_coverage': search_results.get('topic_coverage', {}),
                 'missing_topics': search_results.get('missing_topics', []),
                 'study_order': search_results.get('recommended_study_order', []),
                 'channel_diversity': search_results.get('channel_diversity', {})
             }
             
-            self.logger.info(f"Enhanced search found {len(youtube_resources['videos'])} videos with {youtube_resources['channel_diversity'].get('total_channels', 0)} different channels")
+            self.logger.info(f"Search found {len(youtube_resources['videos'])} videos with {youtube_resources['channel_diversity'].get('total_channels', 0)} different channels")
             
             return youtube_resources
             
         except Exception as e:
-            self.logger.error(f"Enhanced video search failed: {e}")
+            self.logger.error(f"Video search failed: {e}")
             # Fallback to original method
             return await self._find_youtube_resources_for_topics(topic_names[:3])
     
@@ -2017,12 +1574,10 @@ For detailed help on any command, use:
         """Combine general resources with YouTube resources"""
         combined = general_resources.copy()
         
-        # Add YouTube videos
         if 'videos' not in combined:
             combined['videos'] = []
         combined['videos'].extend(youtube_resources.get('videos', []))
         
-        # Add YouTube playlists
         if 'playlists' not in combined:
             combined['playlists'] = []
         combined['playlists'].extend(youtube_resources.get('playlists', []))
@@ -2030,7 +1585,7 @@ For detailed help on any command, use:
         return combined
     
     def _display_resource_summary(self, resources: Dict):
-        """Display a summary of found resources with enhanced video information"""
+        """Display a summary of found resources with video information"""
         summary_table = Table(title="Resources Found", border_style="bright_green")
         summary_table.add_column("Type", style="bright_cyan")
         summary_table.add_column("Count", style="bright_white")
@@ -2056,10 +1611,9 @@ For detailed help on any command, use:
         
         self.console.print(summary_table)
         
-        # Show enhanced video information if available
         if 'channel_diversity' in resources:
             diversity = resources['channel_diversity']
-            self.console.print(f"\n[bright_cyan]📺 Video Diversity:[/bright_cyan]")
+            self.console.print(f"\n[bright_cyan]Video Diversity:[/bright_cyan]")
             self.console.print(f"   Channels: {diversity.get('total_channels', 0)}")
             self.console.print(f"   Diversity Score: {diversity.get('diversity_score', 0):.2f}")
         
@@ -2077,7 +1631,7 @@ For detailed help on any command, use:
                     self.console.print(f"   • {topic}")
     
     def _display_enhanced_video_results(self, resources: Dict):
-        """Display enhanced video search results with study order and topic coverage"""
+        """Display video search results with study order and topic coverage"""
         if 'study_order' not in resources:
             return
         
@@ -2085,7 +1639,7 @@ For detailed help on any command, use:
         if not study_order:
             return
         
-        self.console.print(f"\n[bold bright_blue]📚 Recommended Study Order[/bold bright_blue]")
+        self.console.print(f"\n[bold bright_blue]Recommended Study Order[/bold bright_blue]")
         
         study_table = Table(border_style="bright_blue")
         study_table.add_column("Order", style="bright_cyan", width=5)
@@ -2104,7 +1658,6 @@ For detailed help on any command, use:
         
         self.console.print(study_table)
         
-        # Show topic coverage breakdown
         if 'topic_coverage' in resources:
             self._display_topic_coverage_breakdown(resources['topic_coverage'])
     
@@ -2113,7 +1666,7 @@ For detailed help on any command, use:
         if not topic_coverage:
             return
         
-        self.console.print(f"\n[bold bright_green]📊 Topic Coverage Analysis[/bold bright_green]")
+        self.console.print(f"\n[bold bright_green]Topic Coverage Analysis[/bold bright_green]")
         
         coverage_table = Table(border_style="bright_green")
         coverage_table.add_column("Topic", style="bright_cyan", width=25)
@@ -2146,119 +1699,6 @@ For detailed help on any command, use:
             )
         
         self.console.print(coverage_table)
-    
-    async def _interactive_enhanced_videos(self):
-        """Interactive enhanced video search with comprehensive topic coverage"""
-        self.console.print(Rule("[bold bright_blue]Enhanced Video Search[/bold bright_blue]"))
-        
-        # Get input method
-        input_choice = Prompt.ask(
-            "[bright_yellow]How would you like to search for videos?[/bright_yellow]",
-            choices=["syllabus", "topics"],
-            default="topics"
-        )
-        
-        if input_choice == "syllabus":
-            # Get syllabus text
-            self.console.print("[bright_cyan]Enter your syllabus content (press Enter twice when done):[/bright_cyan]")
-            
-            lines = []
-            empty_lines = 0
-            
-            while empty_lines < 2:
-                try:
-                    line = input()
-                    if line.strip() == "":
-                        empty_lines += 1
-                    else:
-                        empty_lines = 0
-                    lines.append(line)
-                except KeyboardInterrupt:
-                    self.console.print("\n[yellow]Input cancelled[/yellow]")
-                    return
-            
-            syllabus_text = "\n".join(lines).strip()
-            
-            if not syllabus_text:
-                self.console.print("[bright_red]No syllabus content provided[/bright_red]")
-                return
-            
-            syllabus_title = Prompt.ask("[bright_cyan]Syllabus title/subject[/bright_cyan]", default="Course Syllabus")
-            
-        else:  # topics
-            topic_input = Prompt.ask("[bright_cyan]Enter topics (comma-separated)[/bright_cyan]")
-            if not topic_input:
-                self.console.print("[bright_red]No topics provided[/bright_red]")
-                return
-            
-            topics = [t.strip() for t in topic_input.split(',')]
-            syllabus_title = Prompt.ask("[bright_cyan]Subject name[/bright_cyan]", default="Study Topics")
-            syllabus_text = f"{syllabus_title}. Topics: {', '.join(topics)}"
-        
-        try:
-            with self.console.status("[bright_cyan]Performing comprehensive video search..."):
-                # Use enhanced video search
-                search_results = await self.enhanced_video_search.comprehensive_topic_search(
-                    syllabus_text, max_videos_per_topic=4
-                )
-            
-            if not search_results.get('comprehensive_videos'):
-                self.console.print("[yellow]No videos found for the given topics[/yellow]")
-                return
-            
-            # Display results
-            videos = search_results['comprehensive_videos']
-            self.console.print(f"[bright_green]Found {len(videos)} videos from {search_results.get('channel_diversity', {}).get('total_channels', 0)} different channels![/bright_green]")
-            
-            # Show enhanced results
-            youtube_resources = {
-                'videos': videos,
-                'topic_coverage': search_results.get('topic_coverage', {}),
-                'missing_topics': search_results.get('missing_topics', []),
-                'study_order': search_results.get('recommended_study_order', []),
-                'channel_diversity': search_results.get('channel_diversity', {})
-            }
-            
-            self._display_resource_summary(youtube_resources)
-            self._display_enhanced_video_results(youtube_resources)
-            
-            # Ask if user wants to save results
-            save_results = Prompt.ask(
-                "[bright_yellow]Save these video results for future reference?[/bright_yellow]",
-                choices=["yes", "no"],
-                default="yes"
-            )
-            
-            if save_results == "yes":
-                # Convert to resource format and save
-                resource_format = {
-                    'videos': videos,
-                    'playlists': [],
-                    'books': [],
-                    'courses': []
-                }
-                
-                saved_files = self.resource_manager.save_learning_resources(
-                    syllabus_title, resource_format, include_links=True
-                )
-                
-                self.console.print("[bright_green]Video results saved![/bright_green]")
-                for format_type, file_path in saved_files.items():
-                    self.console.print(f"  📄 {format_type.upper()}: {file_path}")
-            
-            # Ask if user wants to create a quiz
-            create_quiz = Prompt.ask(
-                "[bright_yellow]Create a quiz based on these videos?[/bright_yellow]",
-                choices=["yes", "no"],
-                default="no"
-            )
-            
-            if create_quiz == "yes":
-                await self._create_resource_based_quiz(syllabus_title, youtube_resources)
-                
-        except Exception as e:
-            self.console.print(f"[red]Error during enhanced video search: {e}[/red]")
-            self.logger.error(f"Enhanced video search error: {e}")
     
     async def _create_resource_based_quiz(self, topic: str, resources: Dict):
         """Create a quiz based on the found resources"""
@@ -2301,9 +1741,9 @@ For detailed help on any command, use:
         except Exception as e:
             self.console.print(f"[red]Error creating quiz: {e}[/red]")
     
-    async def _interactive_enhanced_resources(self):
-        """Enhanced interactive resource finder with direct links"""
-        self.console.print(Rule("[bold bright_blue]Enhanced Resource Finder[/bold bright_blue]"))
+    async def _interactive_resource_finder(self):
+        """Interactive resource finder with direct links"""
+        self.console.print(Rule("[bold bright_blue]Resource Finder[/bold bright_blue]"))
         
         topic = Prompt.ask("[bright_cyan]What topic would you like to find resources for?[/bright_cyan]")
         
@@ -2325,10 +1765,8 @@ For detailed help on any command, use:
             if combined_resources:
                 self.console.print(f"[bright_green]Found resources for '{topic}'![/bright_green]")
                 
-                # Display resources
                 self._display_resource_summary(combined_resources)
                 
-                # Show some direct links
                 self._show_sample_direct_links(combined_resources)
                 
                 # Ask to save
@@ -2366,7 +1804,6 @@ For detailed help on any command, use:
         """Show sample direct links to demonstrate the feature"""
         self.console.print("\n[bright_cyan]📎 Sample Direct Links:[/bright_cyan]")
         
-        # Show video links
         if 'videos' in resources and resources['videos']:
             video = resources['videos'][0]
             if isinstance(video, dict) and 'direct_link' in video:
@@ -2374,12 +1811,11 @@ For detailed help on any command, use:
                 self.console.print(f"🎥 {title}...")
                 self.console.print(f"   🔗 {video['direct_link']}")
         
-        # Show playlist links
         if 'playlists' in resources and resources['playlists']:
             playlist = resources['playlists'][0]
             if isinstance(playlist, dict) and 'direct_link' in playlist:
                 title = playlist.get('title', 'Playlist')[:40]
-                self.console.print(f"📚 {title}...")
+                self.console.print(f"{title}...")
                 self.console.print(f"   🔗 {playlist['direct_link']}")
         
         self.console.print("[dim]All links will be saved in the files for easy access![/dim]\n")
@@ -2388,14 +1824,12 @@ For detailed help on any command, use:
         """Interactive management of saved resources"""
         self.console.print(Rule("[bold bright_blue]Saved Resources[/bold bright_blue]"))
         
-        # Get saved resources
         saved_resources = self.resource_manager.get_saved_resources()
         
         if not saved_resources:
             self.console.print("[yellow]No saved resources found[/yellow]")
             return
         
-        # Display saved resources
         resources_table = Table(title="Your Saved Resources", border_style="bright_green")
         resources_table.add_column("ID", style="bright_cyan", width=3)
         resources_table.add_column("Topic", style="bright_white")
@@ -2431,11 +1865,10 @@ For detailed help on any command, use:
                         self.console.print(f"\n[bright_green]Resources for: {resource_data.get('topic')}[/bright_green]")
                         self._display_resource_summary(resource_data.get('resources', {}))
                         
-                        # Show file locations
                         self.console.print(f"\n[bright_cyan]Saved files:[/bright_cyan]")
                         base_name = selected['file'].replace('.json', '')
                         self.console.print(f"📄 Text: {base_name.replace('data/resources/', 'exports/')}.txt")
-                        self.console.print(f"📊 CSV: {base_name.replace('data/resources/', 'exports/')}.csv")
+                        self.console.print(f"CSV: {base_name.replace('data/resources/', 'exports/')}.csv")
                         self.console.print(f"🌐 HTML: {base_name.replace('data/resources/', 'exports/')}.html")
                 else:
                     self.console.print("[red]Invalid selection[/red]")
@@ -2463,15 +1896,13 @@ For detailed help on any command, use:
         """Interactive management of saved quizzes"""
         self.console.print(Rule("[bold bright_blue]Saved Quizzes[/bold bright_blue]"))
         
-        # Get saved quizzes
         saved_quizzes = self.persistent_quiz_manager.get_saved_quizzes()
         
         if not saved_quizzes:
             self.console.print("[yellow]No saved quizzes found[/yellow]")
-            self.console.print("[bright_cyan]💡 Create quizzes from the main menu or when analyzing syllabi![/bright_cyan]")
+            self.console.print("[bright_cyan]Create quizzes from the main menu or when analyzing syllabi![/bright_cyan]")
             return
         
-        # Display saved quizzes
         quizzes_table = Table(title="Your Saved Quizzes", border_style="bright_green")
         quizzes_table.add_column("ID", style="bright_cyan", width=3)
         quizzes_table.add_column("Title", style="bright_white")
@@ -2530,7 +1961,7 @@ For detailed help on any command, use:
         self.console.print(f"Estimated time: {quiz_data.get('estimated_time', 0)} minutes")
         
         if quiz_data.get('source_resources'):
-            self.console.print("[bright_cyan]📚 Based on your saved learning resources[/bright_cyan]")
+            self.console.print("[bright_cyan]Based on your saved learning resources[/bright_cyan]")
         
         questions = quiz_data.get('questions', [])
         if not questions:
@@ -2604,20 +2035,17 @@ For detailed help on any command, use:
                 else:
                     self.console.print(f"[bright_red]✗ Incorrect. Expected: {correct_answer}[/bright_red]")
             
-            # Show explanation if available
             explanation = question.get('explanation', '')
             if explanation:
-                self.console.print(f"[dim]💡 {explanation}[/dim]")
+                self.console.print(f"[dim]{explanation}[/dim]")
             
-            # Show resource reference if available
             resource_ref = question.get('resource_reference', '')
             if resource_ref:
-                self.console.print(f"[dim]📚 Related to: {resource_ref}[/dim]")
+                self.console.print(f"[dim]Related to: {resource_ref}[/dim]")
             
             if is_correct:
                 score += 1
             
-            # Save answer details
             answers.append({
                 'question_number': i,
                 'question': question.get('question', ''),
@@ -2627,17 +2055,14 @@ For detailed help on any command, use:
                 'explanation': explanation
             })
         
-        # Calculate time taken
         end_time = datetime.now()
         time_taken = int((end_time - start_time).total_seconds() / 60)
         
-        # Show final score
         percentage = (score / total) * 100
         self.console.print(f"\n[bold bright_green]Quiz Complete![/bold bright_green]")
         self.console.print(f"Score: {score}/{total} ({percentage:.1f}%)")
         self.console.print(f"Time taken: {time_taken} minutes")
         
-        # Save quiz attempt
         quiz_id = quiz_data.get('id')
         if quiz_id:
             success = self.persistent_quiz_manager.save_quiz_attempt(
@@ -2645,7 +2070,7 @@ For detailed help on any command, use:
             )
             
             if success:
-                self.console.print("[bright_green]📊 Results saved![/bright_green]")
+                self.console.print("[bright_green]Results saved![/bright_green]")
                 
                 # Show improvement if this isn't the first attempt
                 stats = self.persistent_quiz_manager.get_quiz_statistics(quiz_id)
@@ -2654,7 +2079,7 @@ For detailed help on any command, use:
                     if trend == "Improving":
                         self.console.print("[bright_green]📈 You're improving! Keep it up![/bright_green]")
                     elif trend == "Stable":
-                        self.console.print("[bright_yellow]📊 Consistent performance[/bright_yellow]")
+                        self.console.print("[bright_yellow]Consistent performance[/bright_yellow]")
             else:
                 self.console.print("[yellow]Could not save results[/yellow]")
     
@@ -2681,7 +2106,6 @@ For detailed help on any command, use:
                     
                     self.console.print(stats_table)
                     
-                    # Show recent attempts
                     recent_attempts = stats.get('attempts_history', [])
                     if recent_attempts:
                         self.console.print("\n[bright_cyan]Recent Attempts:[/bright_cyan]")
@@ -2723,567 +2147,7 @@ For detailed help on any command, use:
         except ValueError:
             self.console.print("[red]Please enter a valid number[/red]")
     
-    async def _interactive_ai_learning(self):
-        """Interactive AI-powered learning paths"""
-        self.console.print(Rule("[bold bright_blue]AI Learning Paths[/bold bright_blue]"))
-        
-        action = Prompt.ask(
-            "[bright_yellow]What would you like to do?[/bright_yellow]",
-            choices=["create_profile", "generate_path", "next_activity", "view_analytics"],
-            default="create_profile"
-        )
-        
-        user_id = Prompt.ask("[bright_cyan]Enter your user ID[/bright_cyan]", default="default_user")
-        
-        try:
-            if action == "create_profile":
-                await self._create_learning_profile(user_id)
-            elif action == "generate_path":
-                await self._generate_learning_path(user_id)
-            elif action == "next_activity":
-                await self._get_next_learning_activity(user_id)
-            elif action == "view_analytics":
-                await self._view_learning_analytics(user_id)
-                
-        except Exception as e:
-            self.console.print(f"[red]Error: {e}[/red]")
-    
-    async def _interactive_adaptive_quiz(self):
-        """Interactive adaptive quiz system"""
-        self.console.print(Rule("[bold bright_blue]Adaptive Quiz System[/bold bright_blue]"))
-        
-        action = Prompt.ask(
-            "[bright_yellow]What would you like to do?[/bright_yellow]",
-            choices=["start_quiz", "view_mastery", "continue_session"],
-            default="start_quiz"
-        )
-        
-        user_id = Prompt.ask("[bright_cyan]Enter your user ID[/bright_cyan]", default="default_user")
-        
-        try:
-            if action == "start_quiz":
-                await self._start_adaptive_quiz(user_id)
-            elif action == "view_mastery":
-                await self._view_concept_mastery(user_id)
-            elif action == "continue_session":
-                await self._continue_quiz_session(user_id)
-                
-        except Exception as e:
-            self.console.print(f"[red]Error: {e}[/red]")
-    
-    async def _interactive_learning_analytics(self):
-        """Interactive learning analytics dashboard"""
-        self.console.print(Rule("[bold bright_blue]Learning Analytics Dashboard[/bold bright_blue]"))
-        
-        action = Prompt.ask(
-            "[bright_yellow]What would you like to view?[/bright_yellow]",
-            choices=["dashboard", "insights", "patterns"],
-            default="dashboard"
-        )
-        
-        user_id = Prompt.ask("[bright_cyan]Enter your user ID[/bright_cyan]", default="default_user")
-        
-        try:
-            if action == "dashboard":
-                self.learning_analytics.show_comprehensive_dashboard(user_id)
-                input("\nPress Enter to continue...")
-            elif action == "insights":
-                await self._show_learning_insights(user_id)
-            elif action == "patterns":
-                await self._show_study_patterns(user_id)
-                
-        except Exception as e:
-            self.console.print(f"[red]Error: {e}[/red]")
-    
-    async def _interactive_predictions(self):
-        """Interactive learning predictions"""
-        self.console.print(Rule("[bold bright_blue]Learning Predictions[/bold bright_blue]"))
-        
-        action = Prompt.ask(
-            "[bright_yellow]What would you like to predict?[/bright_yellow]",
-            choices=["performance", "time", "success", "insights"],
-            default="performance"
-        )
-        
-        user_id = Prompt.ask("[bright_cyan]Enter your user ID[/bright_cyan]", default="default_user")
-        
-        try:
-            if action == "performance":
-                await self._predict_performance(user_id)
-            elif action == "time":
-                await self._predict_learning_time(user_id)
-            elif action == "success":
-                await self._predict_success(user_id)
-            elif action == "insights":
-                await self._show_prediction_insights(user_id)
-                
-        except Exception as e:
-            self.console.print(f"[red]Error: {e}[/red]")
-    
     # Helper methods for AI learning features
-    async def _create_learning_profile(self, user_id: str):
-        """Create a learning profile for the user"""
-        try:
-            profile_data = {
-                'learning_style': Prompt.ask("[bright_cyan]Learning style[/bright_cyan]", 
-                                           choices=["visual", "auditory", "kinesthetic", "reading"], 
-                                           default="visual"),
-                'experience_level': Prompt.ask("[bright_cyan]Experience level[/bright_cyan]", 
-                                             choices=["beginner", "intermediate", "advanced"], 
-                                             default="beginner"),
-                'goals': [Prompt.ask("[bright_cyan]Primary learning goal[/bright_cyan]", default="general learning")],
-                'time_availability': int(Prompt.ask("[bright_cyan]Daily study time (minutes)[/bright_cyan]", default="30"))
-            }
-            
-            profile = await self.ai_learning_engine.create_learning_profile(user_id, profile_data)
-            self.console.print(f"[bright_green]✅ Learning profile created for {user_id}[/bright_green]")
-            
-        except Exception as e:
-            self.console.print(f"[red]Error creating profile: {e}[/red]")
-    
-    async def _generate_learning_path(self, user_id: str):
-        """Generate an adaptive learning path"""
-        try:
-            subject = Prompt.ask("[bright_cyan]Subject[/bright_cyan]", default="Python Programming")
-            topics_input = Prompt.ask("[bright_cyan]Topics (comma-separated)[/bright_cyan]", 
-                                    default="variables,functions,loops,data structures")
-            topics = [t.strip() for t in topics_input.split(',')]
-            
-            path = await self.ai_learning_engine.generate_adaptive_learning_path(user_id, subject, topics)
-            self.console.print(f"[bright_green]✅ Learning path generated with {len(path.concepts)} concepts[/bright_green]")
-            self.console.print(f"[dim]Path ID: {path.path_id}[/dim]")
-            self.console.print(f"[dim]Estimated completion: {path.estimated_completion}[/dim]")
-            
-        except Exception as e:
-            self.console.print(f"[red]Error generating path: {e}[/red]")
-    
-    async def _get_next_learning_activity(self, user_id: str):
-        """Get the next recommended learning activity"""
-        try:
-            # Check if user has any learning paths
-            learning_paths = getattr(self.ai_learning_engine, 'learning_paths', {})
-            user_paths = [path_id for path_id, path in learning_paths.items() if path.user_id == user_id]
-            
-            if not user_paths:
-                self.console.print("[yellow]No learning paths found. Creating a basic path...[/yellow]")
-                
-                # Try to create a basic learning path from available topics
-                topics = self.db.get_all_topics()
-                if topics:
-                    topic_names = [topic.get('name', '') for topic in topics[:3]]  # Use first 3 topics
-                    try:
-                        # Create a learning path
-                        path = await self.ai_learning_engine.generate_adaptive_learning_path(
-                            user_id, "General Study", topic_names
-                        )
-                        path_id = path.path_id
-                    except Exception as e:
-                        self.logger.error(f"Error creating learning path: {e}")
-                        # Fallback to a mock activity
-                        activity = {
-                            "status": "ready",
-                            "concept": {"name": "Start Learning", "description": "Begin your learning journey"},
-                            "activity": {
-                                "type": "assessment",
-                                "concept_name": "Initial Assessment",
-                                "description": "Take a quiz to assess your current knowledge"
-                            },
-                            "progress": {"current": 1, "total": 1, "percentage": 100}
-                        }
-                        self._display_learning_activity(activity)
-                        return
-                else:
-                    # No topics available, suggest creating one
-                    self.console.print("[yellow]No topics available. Please analyze a syllabus first.[/yellow]")
-                    return
-            else:
-                # Use the first available path
-                path_id = user_paths[0]
-            
-            # Get the next activity
-            activity = self.ai_learning_engine.get_next_learning_activity(user_id, path_id)
-            self._display_learning_activity(activity)
-                
-        except Exception as e:
-            self.console.print(f"[red]Error getting activity: {e}[/red]")
-            self.logger.error(f"Error getting learning activity: {e}")
-    
-    def _display_learning_activity(self, activity: Dict[str, Any]):
-        """Display a learning activity to the user"""
-        try:
-            status = activity.get("status", "unknown")
-            
-            if status == "completed":
-                self.console.print(f"[bright_green]🎉 {activity.get('message', 'Learning path completed!')}[/bright_green]")
-                return
-            
-            if status == "blocked":
-                self.console.print(f"[yellow]⚠️ {activity.get('message', 'Prerequisites not met')}[/yellow]")
-                missing = activity.get('missing_prerequisites', [])
-                if missing:
-                    self.console.print(f"[dim]Missing prerequisites: {', '.join(missing)}[/dim]")
-                return
-            
-            if status == "error":
-                self.console.print(f"[red]❌ {activity.get('message', 'Error loading activity')}[/red]")
-                return
-            
-            # Display the activity
-            concept = activity.get("concept", {})
-            activity_info = activity.get("activity", {})
-            progress = activity.get("progress", {})
-            
-            self.console.print(f"[bold bright_cyan]📚 Next Learning Activity[/bold bright_cyan]")
-            self.console.print(f"[bright_green]Concept:[/bright_green] {concept.get('name', 'Unknown')}")
-            self.console.print(f"[bright_white]Description:[/bright_white] {concept.get('description', 'No description')}")
-            self.console.print(f"[bright_yellow]Activity Type:[/bright_yellow] {activity_info.get('type', 'Unknown').title()}")
-            
-            if progress:
-                current = progress.get('current', 1)
-                total = progress.get('total', 1)
-                percentage = progress.get('percentage', 0)
-                self.console.print(f"[bright_blue]Progress:[/bright_blue] {current}/{total} ({percentage:.1f}%)")
-            
-        except Exception as e:
-            self.console.print(f"[red]Error displaying activity: {e}[/red]")
-    
-    async def _view_learning_analytics(self, user_id: str):
-        """View learning analytics for the user"""
-        try:
-            self.learning_analytics.show_comprehensive_dashboard(user_id)
-        except Exception as e:
-            self.console.print(f"[red]Error showing analytics: {e}[/red]")
-    
-    async def _start_adaptive_quiz(self, user_id: str):
-        """Start an adaptive quiz session"""
-        try:
-            concept_name = Prompt.ask("[bright_cyan]Concept to quiz on[/bright_cyan]", default="Python Basics")
-            concept_id = concept_name.lower().replace(' ', '_')
-            
-            session_id = await self.adaptive_quiz_engine.start_adaptive_quiz_session(
-                user_id, concept_id, concept_name, f"Quiz on {concept_name}"
-            )
-            self.console.print(f"[bright_green]✅ Quiz session started: {session_id}[/bright_green]")
-            
-            # Run the quiz loop
-            await self._run_quiz_session(session_id)
-            
-        except Exception as e:
-            self.console.print(f"[red]Error starting quiz: {e}[/red]")
-    
-    async def _run_quiz_session(self, session_id: str):
-        """Run an interactive quiz session"""
-        try:
-            question_count = 0
-            max_questions = 10
-            
-            self.console.print("\n[bold bright_blue]Starting Quiz...[/bold bright_blue]")
-            
-            while question_count < max_questions:
-                # Get next question
-                question_data = self.adaptive_quiz_engine.get_next_question(session_id)
-                
-                if not question_data:
-                    self.console.print("[yellow]Quiz completed![/yellow]")
-                    break
-                
-                question_count += 1
-                
-                # Display question
-                self.console.print(f"\n[bold bright_cyan]Question {question_data['progress']['current']}/{question_data['progress']['total']}[/bold bright_cyan]")
-                self.console.print(f"[bright_white]{question_data['question_text']}[/bright_white]")
-                
-                # Handle different question types
-                if question_data['question_type'] == 'multiple_choice':
-                    for i, option in enumerate(question_data['options']):
-                        self.console.print(f"  {i + 1}. {option}")
-                    
-                    while True:
-                        try:
-                            answer_input = Prompt.ask("[bright_cyan]Your answer (1-4)[/bright_cyan]")
-                            answer = int(answer_input) - 1
-                            if 0 <= answer < len(question_data['options']):
-                                break
-                            else:
-                                self.console.print("[red]Please enter a number between 1 and 4[/red]")
-                        except ValueError:
-                            self.console.print("[red]Please enter a valid number[/red]")
-                
-                elif question_data['question_type'] == 'true_false':
-                    self.console.print("  1. True")
-                    self.console.print("  2. False")
-                    
-                    while True:
-                        try:
-                            answer_input = Prompt.ask("[bright_cyan]Your answer (1-2)[/bright_cyan]")
-                            answer = int(answer_input) - 1
-                            if answer in [0, 1]:
-                                break
-                            else:
-                                self.console.print("[red]Please enter 1 for True or 2 for False[/red]")
-                        except ValueError:
-                            self.console.print("[red]Please enter a valid number[/red]")
-                
-                elif question_data['question_type'] == 'short_answer':
-                    answer = Prompt.ask("[bright_cyan]Your answer[/bright_cyan]")
-                
-                # Submit answer and get feedback
-                import time
-                start_time = time.time()
-                result = await self.adaptive_quiz_engine.submit_answer(session_id, answer, int(time.time() - start_time))
-                
-                # Show feedback
-                if result.get('is_correct'):
-                    self.console.print("[bright_green]✅ Correct![/bright_green]")
-                else:
-                    self.console.print("[bright_red]❌ Incorrect[/bright_red]")
-                    if question_data['question_type'] == 'multiple_choice':
-                        correct_idx = result.get('correct_answer', 0)
-                        if isinstance(correct_idx, int) and 0 <= correct_idx < len(question_data['options']):
-                            self.console.print(f"[yellow]Correct answer: {question_data['options'][correct_idx]}[/yellow]")
-                    else:
-                        self.console.print(f"[yellow]Correct answer: {result.get('correct_answer', 'N/A')}[/yellow]")
-                
-                # Show explanation
-                if result.get('explanation'):
-                    self.console.print(f"[dim]{result['explanation']}[/dim]")
-                
-                # Check if quiz is completed
-                if result.get('quiz_completed'):
-                    final_results = result.get('final_results', {})
-                    performance = final_results.get('performance', {})
-                    
-                    self.console.print("\n[bold bright_green]🎉 Quiz Completed![/bold bright_green]")
-                    self.console.print(f"[bright_cyan]Final Score: {performance.get('final_score', 0):.1f}%[/bright_cyan]")
-                    self.console.print(f"[bright_cyan]Accuracy: {performance.get('accuracy', 0):.1%}[/bright_cyan]")
-                    self.console.print(f"[bright_cyan]Questions Answered: {performance.get('questions_answered', 0)}[/bright_cyan]")
-                    break
-                
-                # Ask if user wants to continue
-                if question_count < max_questions:
-                    continue_quiz = Prompt.ask("\n[bright_cyan]Continue to next question? (y/n)[/bright_cyan]", default="y")
-                    if continue_quiz.lower() != 'y':
-                        break
-            
-        except Exception as e:
-            self.console.print(f"[red]Error running quiz: {e}[/red]")
-
-    async def _view_concept_mastery(self, user_id: str):
-        """View concept mastery progress"""
-        try:
-            mastery_report = self.adaptive_quiz_engine.get_concept_mastery_report(user_id)
-            if mastery_report and mastery_report.get('concepts'):
-                self.console.print("[bright_green]Concept Mastery Progress:[/bright_green]")
-                for concept_data in mastery_report['concepts']:
-                    concept_name = concept_data.get('concept_name', 'Unknown')
-                    mastery_level = concept_data.get('mastery_level', 0)
-                    self.console.print(f"  {concept_name}: {mastery_level:.1%}")
-            else:
-                self.console.print("[yellow]No mastery data available yet.[/yellow]")
-                
-        except Exception as e:
-            self.console.print(f"[red]Error viewing mastery: {e}[/red]")
-    
-    async def _continue_quiz_session(self, user_id: str):
-        """Continue an existing quiz session"""
-        try:
-            # This would typically load an existing session
-            self.console.print("[yellow]Continue quiz functionality not yet implemented.[/yellow]")
-        except Exception as e:
-            self.console.print(f"[red]Error continuing quiz: {e}[/red]")
-    
-    async def _show_learning_insights(self, user_id: str):
-        """Show learning insights"""
-        try:
-            insights = self.learning_analytics.generate_learning_insights(user_id)
-            
-            if isinstance(insights, dict) and 'error' in insights:
-                self.console.print(f"[red]Error: {insights['error']}[/red]")
-                return
-            
-            if isinstance(insights, dict) and 'message' in insights:
-                self.console.print(f"[yellow]{insights['message']}[/yellow]")
-                return
-            
-            self.console.print("[bright_green]Learning Insights:[/bright_green]")
-            
-            # Display insights from the dictionary
-            if isinstance(insights, dict):
-                # Display velocity metrics
-                velocity = insights.get('velocity_metrics', {})
-                if velocity:
-                    self.console.print(f"[bright_cyan]Learning Velocity:[/bright_cyan] {velocity.get('current_velocity', 0):.2f} concepts/hour")
-                    trend = velocity.get('trend', 'stable')
-                    self.console.print(f"[bright_white]Trend:[/bright_white] {trend}")
-                
-                # Display study patterns
-                patterns = insights.get('study_patterns', {})
-                if patterns:
-                    optimal_times = patterns.get('optimal_study_times', [])
-                    if optimal_times:
-                        self.console.print(f"[bright_cyan]Optimal Study Times:[/bright_cyan] {', '.join(optimal_times)}")
-                    
-                    session_length = patterns.get('optimal_session_length', 0)
-                    if session_length:
-                        self.console.print(f"[bright_white]Optimal Session Length:[/bright_white] {session_length} minutes")
-                
-                # Display recommendations
-                recommendations = insights.get('recommendations', [])
-                if recommendations:
-                    self.console.print(f"[bright_yellow]Recommendations:[/bright_yellow]")
-                    for rec in recommendations:
-                        self.console.print(f"  • {rec}")
-            else:
-                self.console.print("[yellow]No insights data available[/yellow]")
-                
-        except Exception as e:
-            self.console.print(f"[red]Error showing insights: {e}[/red]")
-    
-    async def _show_study_patterns(self, user_id: str):
-        """Show study patterns analysis"""
-        try:
-            patterns = self.learning_analytics.analyze_study_patterns(user_id)
-            
-            if isinstance(patterns, dict) and 'error' in patterns:
-                self.console.print(f"[red]Error: {patterns['error']}[/red]")
-                return
-            
-            if isinstance(patterns, dict) and 'message' in patterns:
-                self.console.print(f"[yellow]{patterns['message']}[/yellow]")
-                return
-            
-            self.console.print("[bright_green]Study Patterns Analysis:[/bright_green]")
-            
-            # Display pattern summary
-            pattern_summary = patterns.get('pattern_summary', {})
-            if pattern_summary:
-                optimal_times = pattern_summary.get('optimal_study_times', [])
-                if optimal_times:
-                    self.console.print(f"[bright_cyan]Optimal Study Times:[/bright_cyan] {', '.join(optimal_times)}")
-                
-                session_length = pattern_summary.get('optimal_session_length', 0)
-                if session_length:
-                    self.console.print(f"[bright_white]Optimal Session Length:[/bright_white] {session_length} minutes")
-                
-                consistency = pattern_summary.get('study_consistency_score', 0)
-                self.console.print(f"[bright_yellow]Consistency Score:[/bright_yellow] {consistency:.2f}")
-            
-            # Display weekly analysis
-            weekly = patterns.get('weekly_analysis', {})
-            if weekly:
-                best_day = weekly.get('best_day')
-                worst_day = weekly.get('worst_day')
-                if best_day:
-                    self.console.print(f"[bright_green]Best Day:[/bright_green] {best_day[0]} ({best_day[1]:.1f}%)")
-                if worst_day:
-                    self.console.print(f"[bright_red]Worst Day:[/bright_red] {worst_day[0]} ({worst_day[1]:.1f}%)")
-            
-            # Display recommendations
-            recommendations = patterns.get('recommendations', [])
-            if recommendations:
-                self.console.print(f"[bright_magenta]Recommendations:[/bright_magenta]")
-                for rec in recommendations:
-                    self.console.print(f"  • {rec}")
-            
-        except Exception as e:
-            self.console.print(f"[red]Error showing patterns: {e}[/red]")
-    
-    async def _predict_performance(self, user_id: str):
-        """Predict quiz performance"""
-        try:
-            concept_id = Prompt.ask("[bright_cyan]Concept ID[/bright_cyan]", default="python_basics")
-            difficulty = float(Prompt.ask("[bright_cyan]Quiz difficulty (0.0-1.0)[/bright_cyan]", default="0.5"))
-            
-            prediction = await self.predictive_intelligence.predict_quiz_performance(user_id, concept_id, difficulty)
-            self.console.print(f"[bright_green]Predicted performance: {prediction.predicted_value:.1%}[/bright_green]")
-            self.console.print(f"[dim]Confidence: {prediction.confidence_score:.1%}[/dim]")
-            
-        except Exception as e:
-            self.console.print(f"[red]Error predicting performance: {e}[/red]")
-    
-    async def _predict_learning_time(self, user_id: str):
-        """Predict learning time"""
-        try:
-            concept_id = Prompt.ask("[bright_cyan]Concept ID[/bright_cyan]", default="python_basics")
-            target_mastery = float(Prompt.ask("[bright_cyan]Target mastery (0.0-1.0)[/bright_cyan]", default="0.8"))
-            
-            prediction = await self.predictive_intelligence.predict_learning_time(user_id, concept_id, target_mastery)
-            self.console.print(f"[bright_green]Estimated time: {prediction.predicted_value:.1f} hours[/bright_green]")
-            
-        except Exception as e:
-            self.console.print(f"[red]Error predicting time: {e}[/red]")
-    
-    async def _predict_success(self, user_id: str):
-        """Predict success probability"""
-        try:
-            concept_id = Prompt.ask("[bright_cyan]Concept ID[/bright_cyan]", default="python_basics")
-            goal = Prompt.ask("[bright_cyan]Learning goal[/bright_cyan]", default="master the basics")
-            
-            prediction = await self.predictive_intelligence.predict_success_probability(user_id, concept_id, goal)
-            self.console.print(f"[bright_green]Success probability: {prediction.predicted_value:.1%}[/bright_green]")
-            
-        except Exception as e:
-            self.console.print(f"[red]Error predicting success: {e}[/red]")
-    
-    async def _show_prediction_insights(self, user_id: str):
-        """Show prediction insights"""
-        try:
-            insights = self.predictive_intelligence.generate_prediction_insights(user_id)
-            
-            if isinstance(insights, dict) and 'error' in insights:
-                self.console.print(f"[red]Error: {insights['error']}[/red]")
-                return
-            
-            if isinstance(insights, dict) and 'message' in insights:
-                self.console.print(f"[yellow]{insights['message']}[/yellow]")
-                return
-            
-            self.console.print("[bright_green]Prediction Insights:[/bright_green]")
-            
-            # Display prediction statistics
-            if isinstance(insights, dict):
-                total_predictions = insights.get('total_predictions', 0)
-                self.console.print(f"[bright_cyan]Total Predictions Made:[/bright_cyan] {total_predictions}")
-                
-                # Display accuracy statistics
-                accuracy_stats = insights.get('accuracy_statistics', {})
-                if accuracy_stats:
-                    avg_accuracy = accuracy_stats.get('average_accuracy', 0)
-                    self.console.print(f"[bright_white]Average Accuracy:[/bright_white] {avg_accuracy:.2f}")
-                    
-                    predictions_validated = accuracy_stats.get('predictions_validated', 0)
-                    self.console.print(f"[bright_yellow]Predictions Validated:[/bright_yellow] {predictions_validated}")
-                
-                # Display model insights
-                model_insights = insights.get('model_insights', {})
-                if model_insights:
-                    confidence = model_insights.get('model_confidence', 0)
-                    self.console.print(f"[bright_blue]Model Confidence:[/bright_blue] {confidence:.2f}")
-                    
-                    learning_rate = model_insights.get('learning_rate', 0)
-                    self.console.print(f"[bright_green]Learning Rate:[/bright_green] {learning_rate:.2f}")
-                
-                # Display recent predictions
-                recent_predictions = insights.get('recent_predictions', [])
-                if recent_predictions:
-                    self.console.print(f"[bright_magenta]Recent Predictions:[/bright_magenta]")
-                    for i, pred in enumerate(recent_predictions[:3], 1):
-                        pred_type = pred.get('type', 'unknown')
-                        confidence = pred.get('confidence', 0)
-                        self.console.print(f"  {i}. {pred_type.title()} prediction (confidence: {confidence:.2f})")
-                
-                # Display recommendations
-                recommendations = insights.get('recommendations', [])
-                if recommendations:
-                    self.console.print(f"[bright_cyan]Recommendations:[/bright_cyan]")
-                    for rec in recommendations:
-                        self.console.print(f"  • {rec}")
-            else:
-                self.console.print("[yellow]No prediction insights available[/yellow]")
-                
-        except Exception as e:
-            self.console.print(f"[red]Error showing prediction insights: {e}[/red]")
-
     async def _handle_history_command(self, args):
         """List recently analyzed syllabi (`history`)."""
         syllabi = self.db.get_recent_syllabi(max(1, args.limit))
@@ -3332,7 +2196,7 @@ For detailed help on any command, use:
         extension = {"markdown": "md"}.get(args.format, args.format)
         safe_title = "".join(c if c.isalnum() else "_" for c in syllabus["title"] or "syllabus")[:40]
         filename = f"{safe_title}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.{extension}"
-        path = ExportSystem().export_comprehensive(topics_videos, args.format, filename)
+        path = ExportSystem().export_all_topics(topics_videos, args.format, filename)
         self.console.print(f"[green]Exported {len(topics_videos)} topics and {video_count} videos to {path}[/green]")
 
     async def _handle_ai_status_command(self, args):
@@ -3377,11 +2241,7 @@ async def main():
             command = app.show_interactive_menu()
             
             if command == 'exit':
-                app.console.print(Panel(
-                    "[bold bright_cyan]Thank you for using Syllabo![/bold bright_cyan]\n[dim]Keep learning and growing![/dim]",
-                    border_style="bright_cyan",
-                    title="[bold bright_white]Goodbye[/bold bright_white]"
-                ))
+                app.console.print("[dim]Progress is saved in data/.[/dim]")
                 break
             elif command == 'help':
                 from src.cli.commands import create_parser

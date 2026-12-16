@@ -1,5 +1,5 @@
 from urllib.parse import quote_plus
-from typing import Dict, List, Optional
+from typing import Dict, List
 import requests
 from bs4 import BeautifulSoup
 import asyncio
@@ -56,7 +56,7 @@ class PlatformIntegrator:
         """Get Coursera courses from internal database"""
         topic_lower = topic.lower()
         
-        # Comprehensive course database
+        # Course database
         coursera_courses = {
             'python': [
                 {

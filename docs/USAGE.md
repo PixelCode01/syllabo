@@ -5,32 +5,28 @@ the menu is also available as a subcommand; add `--help` to any of them for the
 full list of options.
 
 ```bash
-# Comprehensive syllabus analysis with multi-platform resources
-python main.py analyze --file syllabus.pdf --search-videos --include-podcasts --include-reading --add-to-review --difficulty-filter intermediate
+# topics from a PDF, with videos for each and added to the review schedule
+python main.py analyze --file syllabus.pdf --search-videos --add-to-review
 
-# Interactive quiz system
+# quizzes (a topic needs a Gemini key; a file of notes works offline)
 python main.py quiz --topic "Machine Learning" --num-questions 10
-python main.py quiz --content-file syllabus.pdf --num-questions 5
-python main.py quiz --source topics
-python main.py quiz  # Interactive mode - prompts for topic/syllabus/text
+python main.py quiz --content-file notes.txt --num-questions 5
+python main.py quiz --content-file notes.txt --print > quiz.md
+python main.py quiz                      # asks what to quiz you on
 
-# Progress tracking and analytics
-python main.py progress --export
+# videos, podcast episodes and arXiv papers for one topic
+python main.py search --topic "page replacement" --podcasts --papers
 
-# Study goals management
+python main.py progress
+
 python main.py goals create --title "Study 30 min daily" --type daily --target 30 --unit minutes
 python main.py goals list
-python main.py goals suggest
 
-# Multi-platform content search
-python main.py platforms --topic "Data Science" --free-only
-
-# Smart bookmarking system
 python main.py bookmarks add --video-id "abc123" --video-title "ML Tutorial" --timestamp "15:30" --note "Key concept explanation" --topic "Machine Learning" --tags ml tutorial --importance 4
 python main.py bookmarks search --query "neural networks"
 python main.py bookmarks export --format markdown
 
-# Study session management (Pomodoro technique)
+# Pomodoro sessions
 python main.py session start --topic "Neural Networks" --duration 25
 python main.py session break --break-type short
 python main.py session end --notes "Completed backpropagation review"

@@ -16,7 +16,7 @@ class VideoAnalyzer(FastVideoAnalyzer):
     def ask_user_video_preference(self, topic: str) -> str:
         """Ask user about their video learning preference"""
         print(f"\nHow would you like to learn about '{topic}'?")
-        print("1. One comprehensive video covering all aspects")
+        print("1. One video covering all aspects")
         print("2. Multiple focused videos for different subtopics")
         print("3. A complete playlist/course series")
         print("4. Let me decide based on available content")
@@ -74,10 +74,9 @@ class VideoAnalyzer(FastVideoAnalyzer):
         self.logger.info(f"Analysis complete. Top video: {analyzed_videos[0]['title'] if analyzed_videos else 'None'}")
         self.logger.info(f"Top playlist: {analyzed_playlists[0]['title'] if analyzed_playlists else 'None'}")
         
-        # Create comprehensive learning path with topic coverage analysis
+        # Create learning path with topic coverage analysis
         learning_path = self._create_comprehensive_learning_path(analyzed_videos, analyzed_playlists, topic)
         
-        # Add detailed topic coverage information
         learning_path['topic_coverage_details'] = await self._analyze_detailed_topic_coverage(
             analyzed_videos, analyzed_playlists, topic
         )
@@ -89,7 +88,7 @@ class VideoAnalyzer(FastVideoAnalyzer):
         return await self.analyze_videos_and_playlists(videos, [], topic)
     
     async def _analyze_single_video(self, video: Dict, topic: str) -> Dict:
-        """Analyze a single video with comprehensive scoring"""
+        """Analyze a single video with scoring"""
         try:
             transcript = self.youtube_client.get_transcript(video['id'])
             comments = self.youtube_client.get_comments(video['id'])
@@ -158,7 +157,7 @@ Rate relevance on a scale of 1-10 where:
 - 1-3: Not relevant or off-topic
 - 4-6: Somewhat relevant, touches on the topic
 - 7-8: Highly relevant, directly addresses the topic
-- 9-10: Extremely relevant, comprehensive coverage
+- 9-10: Extremely relevant, coverage
 
 Content to analyze:
 {content[:1500]}
@@ -380,14 +379,13 @@ Respond with only a number between 1 and 10."""
             'estimated_study_time': 0
         }
         
-        # Calculate study time
         primary_duration = self._parse_duration_to_minutes(primary_video.get('duration', '0:00'))
         coverage['estimated_study_time'] = primary_duration
         
         # Build study order
         coverage['recommended_study_order'].append({
             'video': primary_video,
-            'purpose': 'Foundation - Start here for comprehensive overview',
+            'purpose': 'Foundation - Start here for overview',
             'duration_minutes': primary_duration
         })
         
@@ -402,7 +400,7 @@ Respond with only a number between 1 and 10."""
                 'deep_dive': 'Advanced - Detailed exploration of concepts',
                 'practical_tutorial': 'Tutorial - Step-by-step implementation',
                 'concept_explanation': 'Explanation - Alternative perspective',
-                'comprehensive_alternative': 'Alternative - Different comprehensive approach'
+                'comprehensive_alternative': 'Alternative - Different approach'
             }
             
             coverage['recommended_study_order'].append({
@@ -414,7 +412,7 @@ Respond with only a number between 1 and 10."""
         return coverage
     
     async def _analyze_single_playlist(self, playlist: Dict, topic: str) -> Dict:
-        """Analyze a single playlist with comprehensive scoring"""
+        """Analyze a single playlist with scoring"""
         try:
             # Calculate relevance score based on title and description
             relevance_score = await self._calculate_playlist_relevance(playlist, topic)
@@ -422,13 +420,11 @@ Respond with only a number between 1 and 10."""
             # Calculate quality score based on video count, views, etc.
             quality_score = self._calculate_playlist_quality_score(playlist)
             
-            # Calculate engagement score
             engagement_score = self._calculate_playlist_engagement_score(playlist)
             
             # For playlists, sentiment is estimated based on quality indicators
             sentiment_score = (quality_score + engagement_score) / 2
             
-            # Calculate composite score
             composite_score = self._calculate_composite_score(
                 relevance_score, sentiment_score, quality_score, engagement_score
             )
@@ -447,7 +443,6 @@ Respond with only a number between 1 and 10."""
             return analyzed_playlist
         except Exception as e:
             self.logger.error(f"Failed to analyze playlist {playlist.get('id', 'unknown')}: {e}")
-            # Return playlist with default scores
             return {
                 **playlist,
                 'relevance_score': 5.0,
@@ -478,7 +473,7 @@ Rate relevance on a scale of 1-10 where:
 - 1-3: Not relevant or off-topic
 - 4-6: Somewhat relevant, touches on the topic
 - 7-8: Highly relevant, directly addresses the topic
-- 9-10: Extremely relevant, comprehensive course coverage
+- 9-10: Extremely relevant, course coverage
 
 Playlist to analyze:
 {content[:1000]}
@@ -562,7 +557,7 @@ Respond with only a number between 1 and 10."""
     
     def _create_comprehensive_learning_path(self, analyzed_videos: List[Dict], 
                                           analyzed_playlists: List[Dict], topic: str) -> Dict:
-        """Create comprehensive learning path with both videos and playlists"""
+        """Create learning path with both videos and playlists"""
         
         # Determine the best primary resource (playlist vs video)
         best_playlist = analyzed_playlists[0] if analyzed_playlists else None
@@ -610,7 +605,6 @@ Respond with only a number between 1 and 10."""
                     playlist['coverage_type'] = self._determine_playlist_coverage_type(playlist, primary_resource, topic)
                     supplementary_playlists.append(playlist)
         
-        # Create coverage analysis
         coverage_analysis = self._analyze_comprehensive_coverage(
             primary_resource, supplementary_videos[:2], supplementary_playlists[:2], topic
         )
@@ -645,7 +639,7 @@ Respond with only a number between 1 and 10."""
     def _analyze_comprehensive_coverage(self, primary_resource: Dict, 
                                       supplementary_videos: List[Dict], 
                                       supplementary_playlists: List[Dict], topic: str) -> Dict:
-        """Analyze comprehensive topic coverage including playlists"""
+        """Analyze topic coverage including playlists"""
         coverage = {
             'primary_covers': [],
             'supplementary_coverage': [],
@@ -681,17 +675,16 @@ Respond with only a number between 1 and 10."""
                 'estimated_minutes': primary_duration
             })
         
-        # Add supplementary playlists
         for playlist in supplementary_playlists:
             estimated_time = playlist.get('video_count', 0) * 10
             coverage['estimated_study_time'] += estimated_time
             
             purpose_map = {
                 'focused_series': 'Focused Series - Specific aspect deep dive',
-                'comprehensive_course': 'Alternative Course - Different comprehensive approach',
+                'comprehensive_course': 'Alternative Course - Different approach',
                 'foundation_course': 'Foundation Course - Build fundamental understanding',
                 'structured_learning': 'Structured Learning - Organized topic exploration',
-                'extensive_course': 'Extensive Course - Comprehensive topic coverage'
+                'extensive_course': 'Extensive Course - Topic coverage'
             }
             
             coverage['recommended_study_order'].append({
@@ -701,7 +694,6 @@ Respond with only a number between 1 and 10."""
                 'estimated_minutes': estimated_time
             })
         
-        # Add supplementary videos
         for video in supplementary_videos:
             duration = self._parse_duration_to_minutes(video.get('duration', '0:00'))
             coverage['estimated_study_time'] += duration
@@ -713,7 +705,7 @@ Respond with only a number between 1 and 10."""
                 'deep_dive': 'Advanced - Detailed exploration of concepts',
                 'practical_tutorial': 'Tutorial - Step-by-step implementation',
                 'concept_explanation': 'Explanation - Alternative perspective',
-                'comprehensive_alternative': 'Alternative - Different comprehensive approach'
+                'comprehensive_alternative': 'Alternative - Different approach'
             }
             
             coverage['recommended_study_order'].append({
@@ -925,7 +917,7 @@ Format as a simple list of subtopics."""
         good_content = [c for c in content_analysis if c['coverage_quality'] == 'good']
         
         if excellent_content:
-            recommendations.append(f"Start with '{excellent_content[0]['content_title']}' for comprehensive coverage")
+            recommendations.append(f"Start with '{excellent_content[0]['content_title']}' for coverage")
         elif good_content:
             recommendations.append(f"Begin with '{good_content[0]['content_title']}' for solid foundation")
         

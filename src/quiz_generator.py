@@ -1,6 +1,5 @@
-from typing import Dict, List, Optional
+from typing import Dict, List
 import json
-import random
 from datetime import datetime
 from .ai_client import AIClient
 from .database import SyllaboDatabase

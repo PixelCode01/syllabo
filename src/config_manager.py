@@ -4,15 +4,12 @@ Configuration Manager for Syllabo
 Handles API key configuration and management
 """
 
-import os
-import re
 from pathlib import Path
-from typing import Dict, Optional, Tuple
+from typing import Dict
 from rich.console import Console
 from rich.prompt import Prompt, Confirm
 from rich.panel import Panel
 from rich.table import Table
-from rich.text import Text
 from .logger import SyllaboLogger
 
 class ConfigManager:
@@ -102,23 +99,21 @@ class ConfigManager:
             "Google Gemini API",
             gemini_status,
             gemini_preview,
-            "Optional - Enhanced AI features"
+            "Optional: topics, quizzes, notes"
         )
         
         self.console.print(config_table)
         
-        # Show recommendations
         if youtube_status == "[red]Not Configured[/red]":
-            self.console.print("\n[yellow]⚠️  YouTube API key is required for full video search functionality[/yellow]")
+            self.console.print("\n[dim]YouTube API key is optional: without one, search reads YouTube's results page.[/dim]")
         
         if gemini_status == "[red]Not Configured[/red]":
-            self.console.print("[dim]💡 Gemini API key is optional but provides enhanced AI features[/dim]")
+            self.console.print("[dim]Gemini API key is optional: without one, topics, quizzes and notes come from the text itself.[/dim]")
     
     def configure_youtube_api(self):
         """Configure YouTube Data API key"""
         self.console.print("\n[bold bright_blue]YouTube Data API Configuration[/bold bright_blue]")
         
-        # Show instructions
         instructions = Panel(
             "[bold bright_white]How to get YouTube Data API Key:[/bold bright_white]\n\n"
             "1. Go to [link=https://console.cloud.google.com/]Google Cloud Console[/link]\n"
@@ -132,7 +127,6 @@ class ConfigManager:
         )
         self.console.print(instructions)
         
-        # Get current key
         current_config = self.load_config()
         current_key = current_config.get('YOUTUBE_API_KEY', '')
         
@@ -142,7 +136,6 @@ class ConfigManager:
             if not Confirm.ask("[bright_yellow]Do you want to update the existing key?[/bright_yellow]"):
                 return
         
-        # Get new API key
         while True:
             api_key = Prompt.ask(
                 "[bright_cyan]Enter your YouTube Data API key[/bright_cyan]",
@@ -163,7 +156,6 @@ class ConfigManager:
                 else:
                     break
         
-        # Save the key
         if self.update_env_key('YOUTUBE_API_KEY', api_key):
             self.console.print("[bright_green]✅ YouTube API key saved successfully![/bright_green]")
             
@@ -177,7 +169,6 @@ class ConfigManager:
         """Configure Gemini API key"""
         self.console.print("\n[bold bright_blue]Google Gemini API Configuration[/bold bright_blue]")
         
-        # Show instructions
         instructions = Panel(
             "[bold bright_white]How to get Gemini API Key:[/bold bright_white]\n\n"
             "1. Go to [link=https://makersuite.google.com/app/apikey]Google AI Studio[/link]\n"
@@ -191,7 +182,6 @@ class ConfigManager:
         )
         self.console.print(instructions)
         
-        # Get current key
         current_config = self.load_config()
         current_key = current_config.get('GEMINI_API_KEY', '')
         
@@ -206,7 +196,6 @@ class ConfigManager:
             self.console.print("[dim]Skipping Gemini API configuration. Free AI services will be used.[/dim]")
             return
         
-        # Get new API key
         while True:
             api_key = Prompt.ask(
                 "[bright_cyan]Enter your Gemini API key[/bright_cyan]",
@@ -228,7 +217,6 @@ class ConfigManager:
                 else:
                     break
         
-        # Save the key
         if self.update_env_key('GEMINI_API_KEY', api_key):
             self.console.print("[bright_green]✅ Gemini API key saved successfully![/bright_green]")
             
@@ -269,7 +257,6 @@ class ConfigManager:
             return
         
         try:
-            # Create default .env from example
             if self.env_example_file.exists():
                 with open(self.env_example_file, 'r', encoding='utf-8') as f:
                     example_content = f.read()
@@ -279,7 +266,6 @@ class ConfigManager:
                 
                 self.console.print("[bright_green]✅ Configuration reset to defaults[/bright_green]")
             else:
-                # Create minimal .env
                 default_content = """YOUTUBE_API_KEY=your_youtube_api_key_here
 GEMINI_API_KEY=your_gemini_api_key_here_optional"""
                 
@@ -359,7 +345,6 @@ GEMINI_API_KEY=your_gemini_api_key_here_optional"""
                 with open(self.env_file, 'r', encoding='utf-8') as f:
                     lines = f.readlines()
             
-            # Update or add the key
             key_found = False
             for i, line in enumerate(lines):
                 if line.strip().startswith(f"{key}="):
@@ -475,7 +460,7 @@ GEMINI_API_KEY=your_gemini_api_key_here_optional"""
         try:
             from .ai_client import AIClient
 
-            test_result = AIClient()._get_intelligent_completion("Extract topics from: arrays, linked lists")
+            test_result = AIClient()._offline_completion("Extract topics from: arrays, linked lists")
             if test_result and not test_result.startswith("Error:"):
                 self.console.print("[bright_green]✅ Offline text analysis works[/bright_green]")
             else:

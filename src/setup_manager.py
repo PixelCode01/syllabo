@@ -4,7 +4,6 @@ Setup Manager for Syllabo - Handles first-run configuration
 """
 
 import os
-import sys
 from pathlib import Path
 from rich.console import Console
 from rich.panel import Panel
@@ -55,14 +54,12 @@ class SetupManager:
         try:
             self._show_welcome_banner()
             
-            # Check if .env exists
             if not self.env_file.exists():
                 self._create_env_file()
             
             # Setup Gemini API key
             await self._setup_gemini_api()
             
-            # Show completion message
             self._show_setup_complete()
             
             # Mark setup as complete
@@ -81,7 +78,7 @@ class SetupManager:
     def _show_welcome_banner(self):
         """Show welcome banner for first-time setup"""
         welcome_text = Text()
-        welcome_text.append("🎉 Welcome to Syllabo! 🎉", style="bold bright_cyan")
+        welcome_text.append("Welcome to Syllabo! ", style="bold bright_cyan")
         welcome_text.append("\n\n")
         welcome_text.append("AI-Powered Learning Assistant", style="bold white")
         welcome_text.append("\n\n")
@@ -112,7 +109,6 @@ class SetupManager:
                 
                 self.console.print("[green]✅ Created .env configuration file[/green]")
             else:
-                # Create basic .env file
                 basic_env = """GEMINI_API_KEY=your_gemini_api_key_here_optional
 YOUTUBE_API_KEY=your_youtube_api_key_here
 """
@@ -128,7 +124,6 @@ YOUTUBE_API_KEY=your_youtube_api_key_here
         """Setup Gemini API key with user interaction"""
         self.console.print()
         
-        # Show Gemini API information
         gemini_info = Panel(
             """[bold bright_white]🤖 Gemini AI Setup (Recommended)[/bold bright_white]
 
@@ -171,7 +166,6 @@ Syllabo will use its offline text analysis, which is less accurate.[/dim]""",
         self.console.print()
         
         while True:
-            # Get API key from user
             api_key = Prompt.ask(
                 "[bright_cyan]Please paste your Gemini API key[/bright_cyan]",
                 password=True  # Hide the key while typing
@@ -194,10 +188,9 @@ Syllabo will use its offline text analysis, which is less accurate.[/dim]""",
             
             if confirm:
                 # Test the API key
-                self.console.print("[bright_cyan]🔍 Testing API key...[/bright_cyan]")
+                self.console.print("[bright_cyan]Testing API key...[/bright_cyan]")
                 
                 if await self._test_gemini_key(api_key):
-                    # Save to .env file
                     self._save_gemini_key(api_key)
                     self.console.print("[bright_green]✅ Gemini API key configured successfully![/bright_green]")
                     self.console.print("[dim]Syllabo will now use Gemini AI for better responses.[/dim]")
@@ -264,7 +257,6 @@ Syllabo will use its offline text analysis, which is less accurate.[/dim]""",
                 with open(self.env_file, 'r') as f:
                     env_content = f.read()
             
-            # Update or add GEMINI_API_KEY
             lines = env_content.split('\n')
             updated = False
             
@@ -292,7 +284,7 @@ Syllabo will use its offline text analysis, which is less accurate.[/dim]""",
         self.console.print()
         
         complete_text = Text()
-        complete_text.append("🎉 Setup Complete! 🎉", style="bold bright_green")
+        complete_text.append("Setup Complete! ", style="bold bright_green")
         complete_text.append("\n\n")
         complete_text.append("Syllabo is now ready to use!", style="bright_white")
         complete_text.append("\n\n")
@@ -315,6 +307,5 @@ Syllabo will use its offline text analysis, which is less accurate.[/dim]""",
         self.console.print(complete_panel)
         self.console.print()
         
-        # Show next steps
-        self.console.print("[dim]💡 Tip: You can reconfigure settings anytime by editing the .env file[/dim]")
+        self.console.print("[dim]Tip: You can reconfigure settings anytime by editing the .env file[/dim]")
         self.console.print()

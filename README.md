@@ -15,7 +15,8 @@ spaced repetition.
   bullet lists). An LLM is used when available; there's a rule-based parser as a
   fallback so it still works offline.
 - **Resource search** – YouTube videos and playlists (parsed from the search
-  results page, so no API key is needed), plus reading material and podcasts.
+  results page, so no API key is needed). `search --podcasts --papers` adds
+  podcast episodes (iTunes search) and arXiv papers.
   Videos are scored on how well the title, description and transcript match
   the topic, along with engagement and comment sentiment.
 - **Quizzes** – multiple choice / true-false / short answer generated from a
@@ -78,16 +79,18 @@ Logs go to stderr and only warnings are shown; set `SYLLABO_LOG_LEVEL=INFO` to s
 ## Project layout
 
 ```
-main.py                 entry point, interactive menu and command handlers
-src/syllabus_parser.py  PDF/text loading and topic extraction
-src/ai_client.py        Gemini + free-model clients with fallbacks
-src/youtube_client.py   YouTube search, video details, transcripts
-src/video_analyzer.py   ranks videos for a topic
-src/quiz_generator.py   question generation
-src/spaced_repetition.py
-src/database.py         SQLite storage (data/syllabo.db)
-src/cli/                argument parsing, formatting, input handling
-tests/                  pytest suite
+main.py                    entry point, interactive menu and command handlers
+src/cli/commands.py        argument parsing
+src/syllabus_parser.py     PDF/text loading; src/outline_parser.py for the offline path
+src/ai_client.py           Gemini client and the offline fallback
+src/youtube_client.py      YouTube search, video details, transcripts
+src/video_analyzer.py      ranks videos for a topic
+src/topic_video_search.py  searches every topic of a syllabus, avoiding repeats
+src/quiz_generator.py      question generation; src/cloze.py for offline questions
+src/podcast_integrator.py  iTunes podcast and arXiv paper search
+src/spaced_repetition.py   review scheduling
+src/database.py            SQLite storage (data/syllabo.db)
+tests/                     pytest suite
 ```
 
 ## Development
@@ -97,8 +100,9 @@ pip install -r requirements.txt pytest
 pytest
 ```
 
-The tests cover the syllabus parser and the spaced-repetition scheduler; both
-run without network access or API keys.
+The tests cover the syllabus and outline parsers, quizzes, spaced repetition,
+exports and the podcast/paper search (with the network mocked). None of them
+need network access or API keys.
 
 ## License
 

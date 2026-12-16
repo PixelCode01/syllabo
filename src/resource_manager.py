@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """
-Enhanced Resource Manager - Provides direct links and persistent storage
+Resource Manager - Provides direct links and persistent storage
 Addresses user feedback about linking and saving resources
 """
 
-import os
 import json
 import csv
 from datetime import datetime
@@ -13,7 +12,7 @@ from pathlib import Path
 from .logger import SyllaboLogger
 
 class ResourceManager:
-    """Enhanced resource manager with direct linking and persistent storage"""
+    """Resource manager with direct linking and persistent storage"""
     
     def __init__(self, data_dir: str = "data"):
         self.data_dir = Path(data_dir)
@@ -21,7 +20,6 @@ class ResourceManager:
         self.exports_dir = Path("exports")
         self.logger = SyllaboLogger("resource_manager")
         
-        # Create directories
         self.resources_dir.mkdir(parents=True, exist_ok=True)
         self.exports_dir.mkdir(parents=True, exist_ok=True)
     
@@ -47,7 +45,6 @@ class ResourceManager:
         
         saved_files['json'] = str(json_file)
         
-        # Save as readable text file
         txt_file = self.exports_dir / f"{safe_topic}_resources_{timestamp}.txt"
         self._save_as_readable_text(txt_file, topic, enhanced_resources)
         saved_files['text'] = str(txt_file)
@@ -96,7 +93,6 @@ class ResourceManager:
                 title = book.get('title', '')
                 author = book.get('author', '')
                 
-                # Add search links
                 enhanced_book['amazon_search'] = f"https://www.amazon.com/s?k={self._url_encode(f'{title} {author}')}"
                 enhanced_book['google_books'] = f"https://books.google.com/books?q={self._url_encode(f'{title} {author}')}"
                 enhanced_book['goodreads_search'] = f"https://www.goodreads.com/search?q={self._url_encode(title)}"
@@ -111,7 +107,6 @@ class ResourceManager:
                 title = course.get('title', '')
                 platform = course.get('platform', '').lower()
                 
-                # Add platform-specific search links
                 if 'coursera' in platform:
                     enhanced_course['platform_search'] = f"https://www.coursera.org/search?query={self._url_encode(title)}"
                 elif 'udemy' in platform:
@@ -155,7 +150,7 @@ class ResourceManager:
             
             # YouTube Playlists Section
             if 'playlists' in resources and resources['playlists']:
-                f.write("📚 YOUTUBE PLAYLISTS\n")
+                f.write("YOUTUBE PLAYLISTS\n")
                 f.write("-" * 30 + "\n")
                 for i, playlist in enumerate(resources['playlists'], 1):
                     f.write(f"{i}. {playlist.get('title', 'Unknown Playlist')}\n")
@@ -176,16 +171,15 @@ class ResourceManager:
                     f.write(f"   Price: {book.get('price', 'Check price')}\n")
                     f.write(f"   Type: {book.get('type', 'Unknown').title()}\n")
                     
-                    # Add search links
                     if 'amazon_search' in book:
                         f.write(f"   🛒 Amazon: {book['amazon_search']}\n")
                     if 'google_books' in book:
-                        f.write(f"   📚 Google Books: {book['google_books']}\n")
+                        f.write(f"   Google Books: {book['google_books']}\n")
                     f.write("\n")
             
             # Courses Section
             if 'courses' in resources and resources['courses']:
-                f.write("🎓 ONLINE COURSES\n")
+                f.write("ONLINE COURSES\n")
                 f.write("-" * 30 + "\n")
                 for i, course in enumerate(resources['courses'], 1):
                     f.write(f"{i}. {course.get('title', 'Unknown Course')}\n")
@@ -193,11 +187,10 @@ class ResourceManager:
                     f.write(f"   Price: {course.get('price', 'Check platform')}\n")
                     f.write(f"   Type: {course.get('type', 'Unknown').title()}\n")
                     
-                    # Add platform links
                     if 'platform_search' in course:
                         f.write(f"   🔗 Platform Link: {course['platform_search']}\n")
                     elif 'google_search' in course:
-                        f.write(f"   🔍 Search: {course['google_search']}\n")
+                        f.write(f"   Search: {course['google_search']}\n")
                     f.write("\n")
             
             # Study Plan Section
@@ -225,7 +218,7 @@ class ResourceManager:
             
             # Footer
             f.write("=" * 60 + "\n")
-            f.write("💡 TIP: Copy and paste the links above into your browser\n")
+            f.write("TIP: Copy and paste the links above into your browser\n")
             f.write("📱 Save this file for future reference\n")
             f.write("🔄 Use Syllabo to generate quizzes from these resources\n")
     
@@ -311,7 +304,7 @@ class ResourceManager:
 </head>
 <body>
     <div class="header">
-        <h1>🎓 Learning Resources: {topic}</h1>
+        <h1>Learning Resources: {topic}</h1>
         <p>Generated on {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</p>
     </div>
 """
@@ -327,7 +320,7 @@ class ResourceManager:
         <div class="resource-card video">
             <h3>{video.get('title', 'Unknown Title')}</h3>
             <div class="stats">
-                📺 {video.get('channel', 'Unknown')} • ⏱️ {video.get('duration', 'Unknown')} • 👁️ {video.get('view_count', 0):,} views
+                {video.get('channel', 'Unknown')} • {video.get('duration', 'Unknown')} • 👁️ {video.get('view_count', 0):,} views
             </div>
             <p>{video.get('description', 'No description available')[:200]}...</p>
             <a href="{video.get('direct_link', '#')}" class="link-button" target="_blank">▶️ Watch Video</a>
@@ -339,17 +332,17 @@ class ResourceManager:
         if 'playlists' in resources and resources['playlists']:
             html_content += """
     <div class="section">
-        <h2>📚 YouTube Playlists</h2>
+        <h2>YouTube Playlists</h2>
 """
             for playlist in resources['playlists']:
                 html_content += f"""
         <div class="resource-card playlist">
             <h3>{playlist.get('title', 'Unknown Playlist')}</h3>
             <div class="stats">
-                📺 {playlist.get('channel', 'Unknown')} • 📹 {playlist.get('video_count', 0)} videos • 👁️ {playlist.get('total_views', 0):,} total views
+                {playlist.get('channel', 'Unknown')} • 📹 {playlist.get('video_count', 0)} videos • 👁️ {playlist.get('total_views', 0):,} total views
             </div>
             <p>{playlist.get('description', 'No description available')}</p>
-            <a href="{playlist.get('direct_link', '#')}" class="link-button" target="_blank">📚 View Playlist</a>
+            <a href="{playlist.get('direct_link', '#')}" class="link-button" target="_blank">View Playlist</a>
         </div>
 """
             html_content += "    </div>\n"
@@ -365,11 +358,11 @@ class ResourceManager:
         <div class="resource-card book">
             <h3>{book.get('title', 'Unknown Title')}</h3>
             <div class="stats">
-                ✍️ {book.get('author', 'Unknown')} • 💰 {book.get('price', 'Check price')} • 📊 {book.get('type', 'Unknown').title()}
+                ✍️ {book.get('author', 'Unknown')} • 💰 {book.get('price', 'Check price')} • {book.get('type', 'Unknown').title()}
             </div>
             <p>Topics: {', '.join(book.get('topics', []))}</p>
             <a href="{book.get('amazon_search', '#')}" class="link-button" target="_blank">🛒 Amazon</a>
-            <a href="{book.get('google_books', '#')}" class="link-button" target="_blank">📚 Google Books</a>
+            <a href="{book.get('google_books', '#')}" class="link-button" target="_blank">Google Books</a>
         </div>
 """
             html_content += "    </div>\n"
@@ -378,14 +371,14 @@ class ResourceManager:
         if 'courses' in resources and resources['courses']:
             html_content += """
     <div class="section">
-        <h2>🎓 Online Courses</h2>
+        <h2>Online Courses</h2>
 """
             for course in resources['courses']:
                 html_content += f"""
         <div class="resource-card course">
             <h3>{course.get('title', 'Unknown Course')}</h3>
             <div class="stats">
-                🏫 {course.get('platform', 'Unknown')} • 💰 {course.get('price', 'Check platform')} • 📊 {course.get('type', 'Unknown').title()}
+                🏫 {course.get('platform', 'Unknown')} • 💰 {course.get('price', 'Check platform')} • {course.get('type', 'Unknown').title()}
             </div>
             <p>Topics: {', '.join(course.get('topics', []))}</p>
             <a href="{course.get('platform_search', course.get('google_search', '#'))}" class="link-button" target="_blank">🔗 Find Course</a>
@@ -395,7 +388,7 @@ class ResourceManager:
         
         html_content += """
     <div class="section">
-        <h2>💡 Tips</h2>
+        <h2>Tips</h2>
         <ul>
             <li>Click the links above to go directly to the resources</li>
             <li>Bookmark this page for future reference</li>

@@ -1,7 +1,5 @@
 import os
 import platform
-from typing import List
-from datetime import datetime
 
 class NotificationSystem:
     """Cross-platform desktop notification system"""

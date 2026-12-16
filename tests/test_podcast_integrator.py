@@ -59,11 +59,24 @@ def fake_response(json_data=None, content=b''):
 def test_search_podcasts_passes_topic_as_param():
     integrator = PodcastIntegrator()
     with mock.patch.object(integrator.session, 'get', return_value=fake_response(
-            {'results': [{'trackName': 'Ep 1'}, {'wrapperType': 'no-name'}]})) as get:
+            {'results': [{'trackName': 'Ep 1: pointers'}, {'wrapperType': 'no-name'}]})) as get:
         results = integrator.search_podcasts('C++ & pointers', max_results=3)
-    assert [r['title'] for r in results] == ['Ep 1']
+    assert [r['title'] for r in results] == ['Ep 1: pointers']
     assert get.call_args.kwargs['params']['term'] == 'C++ & pointers'
     assert get.call_args.kwargs['timeout']
+
+
+def test_search_podcasts_drops_unrelated_and_duplicate_episodes():
+    integrator = PodcastIntegrator()
+    results = {'results': [
+        {'trackName': 'The Music Show S2 Ep 35', 'shortDescription': 'songs'},
+        {'trackName': 'Page replacement in OS', 'trackViewUrl': 'u1'},
+        {'trackName': 'Page replacement in OS', 'trackViewUrl': 'u2'},
+        {'trackName': 'Episode 4', 'shortDescription': 'We cover LRU and other replacement algorithms.'},
+    ]}
+    with mock.patch.object(integrator.session, 'get', return_value=fake_response(results)):
+        episodes = integrator.search_podcasts('page replacement algorithms', max_results=5)
+    assert [e['title'] for e in episodes] == ['Page replacement in OS', 'Episode 4']
 
 
 def test_search_podcasts_network_error_returns_empty():
@@ -75,10 +88,10 @@ def test_search_podcasts_network_error_returns_empty():
 def test_search_arxiv():
     integrator = PodcastIntegrator()
     with mock.patch.object(integrator.session, 'get', return_value=fake_response(content=ARXIV_SAMPLE)) as get:
-        papers = integrator._search_arxiv('graphs', 2)
+        papers = integrator.search_papers('graphs', 2)
     assert len(papers) == 1
     assert get.call_args.kwargs['params']['search_query'] == 'all:graphs'
-    assert integrator._search_arxiv('graphs', 0) == []
+    assert integrator.search_papers('graphs', 0) == []
 
 
 def test_platform_fallbacks_are_search_links_not_unrelated_courses():
@@ -90,12 +103,6 @@ def test_platform_fallbacks_are_search_links_not_unrelated_courses():
     assert 'Python' in p._get_coursera_courses_from_database('python basics', 3)[0]['title']
     khan = asyncio.run(p.search_khan_academy('linear algebra'))
     assert khan[0]['type'] == 'search' and 'rating' not in khan[0]
-
-
-def test_unknown_topic_articles_are_a_search_link():
-    articles = PodcastIntegrator()._search_educational_articles('quantum chemistry', 3)
-    assert len(articles) == 1
-    assert articles[0]['type'] == 'search' and 'google.com/search' in articles[0]['url']
 
 
 def test_resource_fallback_has_no_invented_items():

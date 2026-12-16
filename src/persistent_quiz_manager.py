@@ -4,11 +4,10 @@ Persistent Quiz Manager - Create and store quizzes based on actual resources
 Addresses user feedback about quiz persistence and resource-based generation
 """
 
-import os
 import json
 import uuid
 from datetime import datetime
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 from pathlib import Path
 from .logger import SyllaboLogger
 from .ai_client import AIClient
@@ -17,7 +16,7 @@ from .cloze import make_cloze_questions
 
 
 class PersistentQuizManager:
-    """Enhanced quiz manager with persistent storage and resource-based generation"""
+    """Quiz manager with persistent storage and resource-based generation"""
     
     def __init__(self, ai_client: AIClient, data_dir: str = "data"):
         self.ai_client = ai_client
@@ -26,7 +25,6 @@ class PersistentQuizManager:
         self.results_dir = self.data_dir / "quiz_results"
         self.logger = SyllaboLogger("persistent_quiz_manager")
         
-        # Create directories
         self.quizzes_dir.mkdir(parents=True, exist_ok=True)
         self.results_dir.mkdir(parents=True, exist_ok=True)
     
@@ -44,7 +42,6 @@ class PersistentQuizManager:
             topic, resource_content, num_questions, difficulty
         )
         
-        # Add metadata
         quiz_data.update({
             'id': quiz_id,
             'topic': topic,
@@ -57,7 +54,6 @@ class PersistentQuizManager:
             'best_score': 0
         })
         
-        # Save quiz persistently
         quiz_file = self.quizzes_dir / f"{quiz_id}.json"
         with open(quiz_file, 'w', encoding='utf-8') as f:
             json.dump(quiz_data, f, indent=2, ensure_ascii=False)
@@ -78,7 +74,6 @@ class PersistentQuizManager:
         Duration: {video_info.get('duration', '')}
         """
         
-        # Add transcript if available
         if video_info.get('transcript'):
             video_content += f"\nTranscript: {video_info['transcript'][:2000]}..."
         
@@ -88,7 +83,6 @@ class PersistentQuizManager:
             num_questions
         )
         
-        # Add metadata
         quiz_data.update({
             'id': quiz_id,
             'created_at': datetime.now().isoformat(),
@@ -103,7 +97,6 @@ class PersistentQuizManager:
             'best_score': 0
         })
         
-        # Save quiz
         quiz_file = self.quizzes_dir / f"{quiz_id}.json"
         with open(quiz_file, 'w', encoding='utf-8') as f:
             json.dump(quiz_data, f, indent=2, ensure_ascii=False)
@@ -120,7 +113,6 @@ class PersistentQuizManager:
                     quiz_data = json.load(f)
                 
                 if topic is None or topic.lower() in quiz_data.get('topic', '').lower():
-                    # Create summary info
                     quiz_summary = {
                         'id': quiz_data.get('id'),
                         'title': quiz_data.get('title', 'Untitled Quiz'),
@@ -170,18 +162,15 @@ class PersistentQuizManager:
             'answers': answers
         }
         
-        # Add attempt to quiz data
         if 'attempts' not in quiz_data:
             quiz_data['attempts'] = []
         
         quiz_data['attempts'].append(attempt)
         
-        # Update best score
         current_percentage = attempt['percentage']
         if current_percentage > quiz_data.get('best_score', 0):
             quiz_data['best_score'] = current_percentage
         
-        # Save updated quiz data
         quiz_file = self.quizzes_dir / f"{quiz_id}.json"
         try:
             with open(quiz_file, 'w', encoding='utf-8') as f:
@@ -253,7 +242,7 @@ class PersistentQuizManager:
             'mixed': "Include a mix of easy, medium, and hard questions covering various aspects."
         }
         
-        prompt = f"""Create a comprehensive quiz about "{topic}" based on the following learning resources and content:
+        prompt = f"""Create a quiz about "{topic}" based on the following learning resources and content:
 
 {resource_content[:3000]}
 
@@ -435,7 +424,6 @@ Format as JSON:
             
             results_data['attempts'].append(attempt)
             
-            # Save updated results
             with open(results_file, 'w', encoding='utf-8') as f:
                 json.dump(results_data, f, indent=2, ensure_ascii=False)
                 

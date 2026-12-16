@@ -28,12 +28,6 @@ def create_parser():
         help='Run in interactive mode',
         description='Launch an interactive shell with command completion and keyboard shortcuts.'
     )
-    interactive_parser.add_argument(
-        '--theme',
-        choices=['minimal', 'high-contrast'],
-        default='minimal',
-        help='Display theme for the interactive shell'
-    )
 
     # Analyze command
     analyze_parser = subparsers.add_parser(
@@ -86,27 +80,12 @@ def create_parser():
         action='store_true',
         help='Show a preview of the export before saving'
     )
-    analyze_parser.add_argument(
-        '--include-podcasts', 
-        action='store_true', 
-        help='Include educational podcasts in search results'
-    )
-    analyze_parser.add_argument(
-        '--include-reading', 
-        action='store_true', 
-        help='Include reading materials and articles'
-    )
-    analyze_parser.add_argument(
-        '--difficulty-filter', 
-        choices=['beginner', 'intermediate', 'advanced'], 
-        help='Filter content by difficulty level'
-    )
 
     # Search command
     search_parser = subparsers.add_parser(
         'search', 
-        help='Search for educational videos on a specific topic',
-        description='Find and analyze educational videos related to a specific learning topic.'
+        help='Search for videos (and optionally podcasts and papers) on a topic',
+        description='Search YouTube for videos on a topic. --podcasts and --papers add podcast episodes and arXiv papers.'
     )
     search_parser.add_argument(
         '--topic', 
@@ -131,14 +110,14 @@ def create_parser():
         help='Format for exported results (default: json)'
     )
     search_parser.add_argument(
-        '--enhanced', 
+        '--podcasts',
         action='store_true',
-        help='Use enhanced search with AI query expansion for better results'
+        help='Also list podcast episodes on the topic (iTunes search, no key needed)'
     )
     search_parser.add_argument(
-        '--preview', 
+        '--papers',
         action='store_true',
-        help='Show a preview of the export before saving'
+        help='Also list papers on the topic from arXiv'
     )
 
     # History command
@@ -152,11 +131,6 @@ def create_parser():
         type=int, 
         default=10, 
         help='Number of history items to show (default: 10)'
-    )
-    history_parser.add_argument(
-        '--export-session', 
-        action='store_true',
-        help='Export your current session history to a log file'
     )
     history_parser.add_argument(
         '--preview', 
@@ -196,7 +170,6 @@ def create_parser():
     )
     review_subparsers = review_parser.add_subparsers(dest='review_action', help='Review actions')
 
-    # Add topic subcommand
     add_review_parser = review_subparsers.add_parser(
         'add', 
         help='Add a topic to your review schedule',
@@ -230,11 +203,6 @@ def create_parser():
         'due', 
         help='Show topics due for review today',
         description='Display all topics that are scheduled for review today.'
-    )
-    due_review_parser.add_argument(
-        '--notify', 
-        action='store_true', 
-        help='Send a desktop notification for due reviews'
     )
     due_review_parser.add_argument(
         '--format',
@@ -339,7 +307,6 @@ def create_parser():
         help='Learning progress dashboard',
         description='Track your learning progress with visual analytics.'
     )
-    progress_parser.add_argument('--export', action='store_true', help='Export progress report')
 
     # Goals command
     goals_parser = subparsers.add_parser(
@@ -349,7 +316,6 @@ def create_parser():
     )
     goals_subparsers = goals_parser.add_subparsers(dest='action', help='Goals actions')
     
-    # Create goal subcommand
     create_goal_parser = goals_subparsers.add_parser('create', help='Create a new goal')
     create_goal_parser.add_argument('--title', required=True, help='Goal title')
     create_goal_parser.add_argument('--description', help='Goal description')
@@ -370,7 +336,6 @@ def create_parser():
         description='Search across multiple learning platforms.'
     )
     platforms_parser.add_argument('--topic', required=True, help='Topic to search for')
-    platforms_parser.add_argument('--free-only', action='store_true', help='Show only free courses')
 
     # Bookmarks command
     bookmarks_parser = subparsers.add_parser(
@@ -380,7 +345,6 @@ def create_parser():
     )
     bookmarks_subparsers = bookmarks_parser.add_subparsers(dest='action', help='Bookmark actions')
     
-    # Add bookmark subcommand
     add_bookmark_parser = bookmarks_subparsers.add_parser('add', help='Add a new bookmark')
     add_bookmark_parser.add_argument('--video-id', required=True, help='Video ID')
     add_bookmark_parser.add_argument('--video-title', required=True, help='Video title')
@@ -435,30 +399,22 @@ def create_parser():
     ai_parser.add_argument(
         '--test', 
         action='store_true', 
-        help='Run comprehensive tests on all AI services'
-    )
-    ai_parser.add_argument(
-        '--verbose', '-v',
-        action='store_true',
-        help='Show detailed information about each service'
+        help='Run tests on all AI services'
     )
 
     # Configuration command
     config_parser = subparsers.add_parser(
         'config', 
         help='Manage API keys and application configuration',
-        description='Configure YouTube Data API and Gemini API keys for enhanced functionality.'
+        description='Set the YouTube Data API and Gemini API keys (both optional).'
     )
     config_subparsers = config_parser.add_subparsers(dest='config_action', help='Configuration actions')
     
-    # Show config subcommand
     show_config_parser = config_subparsers.add_parser('show', help='Show current configuration status')
     
-    # Set YouTube API key subcommand
     youtube_config_parser = config_subparsers.add_parser('youtube', help='Configure YouTube Data API key')
     youtube_config_parser.add_argument('--key', help='YouTube Data API key')
     
-    # Set Gemini API key subcommand
     gemini_config_parser = config_subparsers.add_parser('gemini', help='Configure Gemini API key')
     gemini_config_parser.add_argument('--key', help='Gemini API key')
     

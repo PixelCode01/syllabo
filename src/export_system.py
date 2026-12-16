@@ -272,9 +272,9 @@ class ExportSystem:
             self.logger.error(f"HTML export failed: {e}")
             raise
     
-    def export_comprehensive(self, topics_videos: Dict[str, List[Dict]], 
+    def export_all_topics(self, topics_videos: Dict[str, List[Dict]], 
                            format_type: str = 'json', filename: Optional[str] = None) -> str:
-        """Export comprehensive results for multiple topics"""
+        """Export results for multiple topics"""
         # Create exports directory if it doesn't exist
         os.makedirs('exports', exist_ok=True)
         
@@ -286,16 +286,16 @@ class ExportSystem:
             filename = os.path.join('exports', filename)
         
         if format_type == 'json':
-            return self._export_comprehensive_json(topics_videos, filename)
+            return self._export_all_topics_json(topics_videos, filename)
         elif format_type == 'csv':
-            return self._export_comprehensive_csv(topics_videos, filename)
+            return self._export_all_topics_csv(topics_videos, filename)
         elif format_type == 'html':
-            return self._export_comprehensive_html(topics_videos, filename)
+            return self._export_all_topics_html(topics_videos, filename)
         elif format_type == 'md' or format_type == 'markdown':
             # Adjust filename extension if needed
             if not filename.endswith('.md'):
                 filename = filename.rsplit('.', 1)[0] + '.md'
-            return self._export_comprehensive_markdown(topics_videos, filename)
+            return self._export_all_topics_markdown(topics_videos, filename)
         else:
             raise ValueError(f"Unsupported format: {format_type}")
     
@@ -314,12 +314,12 @@ class ExportSystem:
             return f"https://www.youtube.com/watch?v={resource['id']}"
         return "URL not available"
 
-    def _export_comprehensive_markdown(self, topics_videos: Dict[str, List[Dict]], filename: str) -> str:
-        """Export comprehensive results to Markdown format"""
+    def _export_all_topics_markdown(self, topics_videos: Dict[str, List[Dict]], filename: str) -> str:
+        """Export results to Markdown format"""
         try:
             with open(filename, 'w', encoding='utf-8') as f:
                 # Write header
-                f.write(f"# Syllabo Comprehensive Results\n\n")
+                f.write(f"# Syllabo Results\n\n")
                 f.write(f"Generated on: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n")
                 
                 # Write topic summary
@@ -374,8 +374,8 @@ class ExportSystem:
             self.logger.error(f"Markdown export failed: {e}")
             raise
     
-    def _export_comprehensive_csv(self, topics_videos: Dict[str, List[Dict]], filename: str) -> str:
-        """Export comprehensive results to CSV format"""
+    def _export_all_topics_csv(self, topics_videos: Dict[str, List[Dict]], filename: str) -> str:
+        """Export results to CSV format"""
         try:
             with open(filename, 'w', newline='', encoding='utf-8') as csvfile:
                 fieldnames = [
@@ -410,8 +410,8 @@ class ExportSystem:
             self.logger.error(f"CSV export failed: {e}")
             raise
     
-    def _export_comprehensive_html(self, topics_videos: Dict[str, List[Dict]], filename: str) -> str:
-        """Export comprehensive results to HTML format"""
+    def _export_all_topics_html(self, topics_videos: Dict[str, List[Dict]], filename: str) -> str:
+        """Export results to HTML format"""
         try:
             with open(filename, 'w', encoding='utf-8') as f:
                 # Write HTML header and styles
@@ -420,7 +420,7 @@ class ExportSystem:
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Syllabo Comprehensive Results</title>
+    <title>Syllabo Results</title>
     <style>
         body {{ font-family: Arial, sans-serif; margin: 40px; background-color: #f5f5f5; }}
         .container {{ max-width: 1200px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }}
@@ -443,7 +443,7 @@ class ExportSystem:
 </head>
 <body>
     <div class="container">
-        <h1>Syllabo Comprehensive Results</h1>
+        <h1>Syllabo Results</h1>
         <div class="summary">
             <p>Generated on: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</p>
             <div class="summary-item">Topics: {len(topics_videos)}</div>
@@ -511,8 +511,8 @@ class ExportSystem:
             self.logger.error(f"HTML export failed: {e}")
             raise
     
-    def _export_comprehensive_json(self, topics_videos: Dict[str, List[Dict]], filename: str) -> str:
-        """Export comprehensive JSON"""
+    def _export_all_topics_json(self, topics_videos: Dict[str, List[Dict]], filename: str) -> str:
+        """Export JSON"""
         export_data = {
             "timestamp": datetime.now().isoformat(),
             "topics_count": len(topics_videos),
