@@ -2,6 +2,8 @@
 
 Handles the common layouts:
   Unit 1: Title / Week 2 - Title / Module 3. Title / Chapter 4 Title   -> topics
+  Unit 1: a, b, c                                                        -> topics a, b, c
+  Unit 1: Title: a, b, c                                                 -> Title, subtopics a, b, c
   - bullet / * bullet / 1. numbered / 1) numbered                       -> subtopics
   Title: a, b, c (a single line)                                         -> topics a, b, c
 A plain line followed by bullets is treated as a heading too.
@@ -52,7 +54,23 @@ def extract_outline(text: str) -> List[Dict]:
         heading = HEADING_RE.match(line)
         bullet = BULLET_RE.match(line)
         if heading and _clean(heading.group(1)):
-            current = add(_clean(heading.group(1)))
+            body = heading.group(1)
+            next_is_bullet = i + 1 < len(lines) and BULLET_RE.match(lines[i + 1])
+            title, _, rest = body.partition(":")
+            items = _split_list(rest if rest else body)
+            # Needs a comma or semicolon: "Searching and sorting algorithms" is one topic.
+            if not next_is_bullet and len(items) >= 2 and re.search(r"[,;]", rest or body):
+                if rest and _clean(title):
+                    # "Unit 2: Memory: paging, segmentation" -> Memory, with subtopics
+                    current = add(_clean(title))
+                    current["subtopics"].extend(items)
+                else:
+                    # "Unit 2: Paging, segmentation" -> two topics, if they fit (below)
+                    current = add(_clean(body))
+                    current["subtopics"].extend(items)
+                    current["split"] = True
+                continue
+            current = add(_clean(body))
         elif bullet:
             item = _clean(bullet.group(1))
             if not item:
@@ -79,6 +97,15 @@ def extract_outline(text: str) -> List[Dict]:
     if (len(topics) == 1 and len(topics[0]["subtopics"]) >= 2 and not HEADING_RE.match(lines[0])
             and topics[0]["name"] == _clean(lines[0].split(":", 1)[0])):
         topics = [{"name": s, "subtopics": [], "description": ""} for s in topics[0]["subtopics"]]
+
+    # Units that are only a list become one topic per item, unless that
+    # would push later units past MAX_TOPICS.
+    if sum(len(t["subtopics"]) if t.get("split") else 1 for t in topics) <= MAX_TOPICS:
+        topics = [new for t in topics for new in (
+            [{"name": s, "subtopics": [], "description": ""} for s in t["subtopics"]]
+            if t.get("split") else [t])]
+    for topic in topics:
+        topic.pop("split", None)
 
     for topic in topics:
         topic["subtopics"] = topic["subtopics"][:6]
