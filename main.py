@@ -380,7 +380,7 @@ class SyllaboMain:
             self.console.print(f"[bright_green]Loaded:[/bright_green] {title}")
             
             topic_name = Prompt.ask("[bright_cyan]Quiz topic/subject[/bright_cyan]", default=title)
-            num_questions = int(Prompt.ask("[bright_yellow]Number of questions[/bright_yellow]", default="5"))
+            num_questions = self._ask_int("[bright_yellow]Number of questions[/bright_yellow]", 5)
             
             # Generate quiz from content
             with self.console.status("[bright_cyan]Generating quiz from syllabus..."):
@@ -626,9 +626,9 @@ class SyllaboMain:
             title = Prompt.ask("[bright_cyan]Goal title[/bright_cyan]")
             description = Prompt.ask("[bright_cyan]Goal description[/bright_cyan]")
             goal_type = Prompt.ask("[bright_cyan]Goal type[/bright_cyan]", choices=["daily", "weekly", "monthly", "milestone"], default="weekly")
-            target_value = int(Prompt.ask("[bright_cyan]Target value[/bright_cyan]", default="1"))
+            target_value = self._ask_int("[bright_cyan]Target value[/bright_cyan]", 1)
             unit = Prompt.ask("[bright_cyan]Unit (minutes, hours, topics, quizzes, sessions, reviews, days)[/bright_cyan]", default="topics")
-            days_to_complete = int(Prompt.ask("[bright_cyan]Days to complete[/bright_cyan]", default="30"))
+            days_to_complete = self._ask_int("[bright_cyan]Days to complete[/bright_cyan]", 30)
             
             goal_id = self.goals_manager.create_goal(title, description, goal_type, target_value, unit, days_to_complete)
             self.console.print(f"[bright_green]Goal created with ID: {goal_id}[/bright_green]")
@@ -695,12 +695,20 @@ class SyllaboMain:
             )
             self.console.print(f"[bright_green]Bookmark saved with ID: {bookmark_id}[/bright_green]")
     
+    def _ask_int(self, label: str, default: int, minimum: int = 1) -> int:
+        """Ask for a whole number, asking again instead of crashing on a typo."""
+        while True:
+            raw = Prompt.ask(label, default=str(default)).strip()
+            if raw.isdigit() and int(raw) >= minimum:
+                return int(raw)
+            self.console.print(f"[red]Enter a whole number of at least {minimum}.[/red]")
+
     async def _interactive_session(self):
         """Interactive study session with Pomodoro timer"""
         self.console.print(Rule("[bold bright_blue]Study Sessions[/bold bright_blue]"))
         
         topic = Prompt.ask("[bright_cyan]Study topic[/bright_cyan]")
-        duration = int(Prompt.ask("[bright_yellow]Session duration (minutes)[/bright_yellow]", default="25"))
+        duration = self._ask_int("[bright_yellow]Session duration (minutes)[/bright_yellow]", 25)
         
         session = self.study_session_manager.start_study_session(topic, duration)
         
