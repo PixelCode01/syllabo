@@ -4,6 +4,7 @@ from typing import List, Dict, Optional
 from urllib.parse import quote_plus
 import json
 import time
+from .logger import SyllaboLogger
 
 try:
     from youtube_transcript_api import YouTubeTranscriptApi
@@ -17,6 +18,8 @@ class YouTubeClient:
         self.session.headers.update({
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
         })
+        self.logger = SyllaboLogger("youtube_client")
+        self.failed_lookups = 0  # detail, comment and playlist requests that failed
         self.video_cache = {}  # Cache for video details
         self.search_cache = {}  # Cache for search results
     
@@ -190,7 +193,8 @@ class YouTubeClient:
             }
             
         except Exception as e:
-            print(f"Error getting video details for {video_id}: {e}")
+            self.failed_lookups += 1
+            self.logger.debug(f"Error getting video details for {video_id}: {e}")
             return {
                 'view_count': 0,
                 'like_count': 0,
@@ -239,7 +243,8 @@ class YouTubeClient:
             return comments[:max_results]
             
         except Exception as e:
-            print(f"Error getting comments for {video_id}: {e}")
+            self.failed_lookups += 1
+            self.logger.debug(f"Error getting comments for {video_id}: {e}")
             return []  # Return empty list instead of fake comments
     
     def _generate_optimized_queries(self, query: str) -> List[str]:
@@ -478,7 +483,8 @@ class YouTubeClient:
             }
             
         except Exception as e:
-            print(f"Error getting playlist details for {playlist_id}: {e}")
+            self.failed_lookups += 1
+            self.logger.debug(f"Error getting playlist details for {playlist_id}: {e}")
             return {
                 'total_views': 0,
                 'description': "",
