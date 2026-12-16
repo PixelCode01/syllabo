@@ -48,3 +48,13 @@ class NoKeyClient:
 def test_parser_uses_outline_without_a_key():
     topics = asyncio.run(SyllabusParser().extract_topics("Unit 1: Paging\nUnit 2: Deadlocks", NoKeyClient()))
     assert [t['name'] for t in topics] == ['Paging', 'Deadlocks']
+
+
+def test_headings_pasted_on_one_line_are_split():
+    topics = extract_outline("Unit 1: Arrays, linked lists. Unit 2: Trees, graphs Unit 3 - Hashing")
+    assert [t["name"] for t in topics] == ["Arrays, linked lists", "Trees, graphs", "Hashing"]
+
+
+def test_prose_mentioning_a_week_is_not_split():
+    topics = extract_outline("Topics: recursion, sorting, searching\nWe meet every week in the lab.")
+    assert [t["name"] for t in topics] == ["Recursion", "Sorting", "Searching"]
