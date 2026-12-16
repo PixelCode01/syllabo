@@ -811,17 +811,27 @@ class SyllaboMain:
         topic_ids = self.db.save_topics(syllabus_id, topics)
 
         table = Table(title=f"{len(topics)} topics from {title}", border_style="bright_green")
-        table.add_column("#", justify="right", style="dim")
-        table.add_column("Topic", style="bright_cyan", no_wrap=True)
-        show_subtopics = any(t.get('subtopics') for t in topics)
+        # The topic used to be no_wrap, which squeezed the other columns to
+        # nothing in an 80-column terminal.
+        table.add_column("#", justify="right", style="dim", min_width=2, no_wrap=True)
+        table.add_column("Topic", style="bright_cyan", ratio=2)
+
+        def covers(topic):
+            subtopics = topic.get('subtopics') or []
+            # A unit kept whole is named after its own list; don't repeat it.
+            if all(sub.lower() in topic['name'].lower() for sub in subtopics):
+                return ""
+            return "; ".join(subtopics)
+
+        show_subtopics = any(covers(t) for t in topics)
         if show_subtopics:
-            table.add_column("Covers")
+            table.add_column("Covers", ratio=3)
         if args.print_results:
             table.add_column("Description")
         for i, topic in enumerate(topics, 1):
             row = [str(i), topic['name']]
             if show_subtopics:
-                row.append("; ".join(topic.get('subtopics') or []))
+                row.append(covers(topic))
             if args.print_results:
                 row.append(topic.get('description', ''))
             table.add_row(*row)
