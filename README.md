@@ -75,7 +75,7 @@ python main.py quiz --topic "Operating Systems" --num-questions 10    # needs a 
 python main.py quiz --content-file os_notes.txt --num-questions 5    # works offline
 python main.py quiz --content-file os_notes.txt --print > quiz.md   # questions + answer key, no prompts
 python main.py plan --exam 2026-05-31 --out plan.ics   # topics spread over the days left
-python main.py notes add --topic "Paging" --text "..."   # or --file lecture.pdf
+python main.py notes add --topic "Paging" --text "..."   # or --file lecture.pdf, or pipe it in
 python main.py quiz --topic "Paging"                # uses your notes, works offline
 python main.py review due
 python main.py review start                         # answer each due topic: y / n / skip
