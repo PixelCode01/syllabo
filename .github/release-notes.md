@@ -10,6 +10,7 @@
 - `analyze --file` / `--text` now run without prompts, and `--search-videos`, `--save`, `--export-format` and `--add-to-review` work.
 - `search` works again and saves every export format.
 - `history`, `export` and `ai-status` were listed in `--help` but did nothing; they're implemented.
+- The in-app Help lists every command, including `notes`, `plan` and `export`.
 - The setup wizard no longer blocks piped or scripted runs.
 
 **Study tracking**
