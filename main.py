@@ -1413,7 +1413,7 @@ class SyllaboMain:
     def _show_help(self):
         """Show help information"""
         help_text = """
-[bold bright_cyan]Syllabo - AI-Powered Learning Assistant[/bold bright_cyan]
+[bold bright_cyan]Syllabo[/bold bright_cyan]
 
 [bright_white]Available Commands:[/bright_white]
 • analyze    - Analyze syllabus and extract topics
@@ -1425,11 +1425,16 @@ class SyllaboMain:
 • session    - Study sessions with Pomodoro timer
 • bookmarks  - Smart bookmarks management
 • platforms  - Course links from Coursera, Khan Academy and edX
+• notes      - Your notes per topic (quiz --topic uses them)
+• plan       - Spread topics over the days before an exam
+• export     - Save topics and resources as CSV, HTML or Markdown
 
 [bright_white]Examples:[/bright_white]
   python main.py analyze --file syllabus.pdf
   python main.py search --topic "Machine Learning"
   python main.py review add --topic "Neural Networks"
+  python main.py notes add --topic "Paging" --text "..."
+  python main.py plan --exam 2026-05-31 --out plan.ics
   python main.py goals create --title "Daily Study" --type daily --target 30 --unit minutes
 
 [bright_white]Interactive Mode:[/bright_white]
