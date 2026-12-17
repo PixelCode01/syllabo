@@ -113,8 +113,9 @@ class SyllaboMain:
 
             ("9", "saved_resources", "Saved Resources", "View and manage your saved learning resources"),
             ("10", "notes", "Generate Study Notes", "Create notes and questions from content"),
-            ("11", "config", "Configuration", "Manage API keys and application settings"),
-            ("12", "help", "Help", "Commands and usage"),
+            ("11", "my_notes", "My Notes", "Your own notes per topic; quiz yourself on them"),
+            ("12", "config", "Configuration", "Manage API keys and application settings"),
+            ("13", "help", "Help", "Commands and usage"),
             ("0", "exit", "Exit", "Exit the application")
         ]
         
@@ -188,6 +189,8 @@ class SyllaboMain:
                 await self._interactive_saved_resources()
             elif command == 'notes':
                 await self._interactive_notes()
+            elif command == 'my_notes':
+                await self._interactive_my_notes()
             elif command == 'config':
                 self._interactive_config()
             else:
@@ -2354,6 +2357,27 @@ For detailed help on any command, use:
         filename = f"{safe_title}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.{extension}"
         path = ExportSystem().export_all_topics(topics_videos, args.format, filename)
         self.console.print(f"[green]Exported {len(topics_videos)} topics and {video_count} videos to {path}[/green]")
+
+    async def _interactive_my_notes(self):
+        """Menu for notes per topic: list, add, read, quiz."""
+        from types import SimpleNamespace
+        await self._handle_notes_command(SimpleNamespace(action='list'))
+        choice = Prompt.ask("[bright_yellow]Add a note, read a topic's notes, or quiz yourself on them?[/bright_yellow]",
+                            choices=["add", "read", "quiz", "back"], default="add")
+        if choice == "back":
+            return
+        topic = Prompt.ask("[bright_yellow]Topic[/bright_yellow]").strip()
+        if not topic:
+            return
+        if choice == "add":
+            text = Prompt.ask("[bright_yellow]Note (or a file path)[/bright_yellow]").strip()
+            is_file = os.path.isfile(text)
+            await self._handle_notes_command(SimpleNamespace(action='add', topic=topic,
+                                                             text=None if is_file else text, file=text if is_file else None))
+        elif choice == "read":
+            await self._handle_notes_command(SimpleNamespace(action='show', topic=topic))
+        else:
+            await self._handle_quiz_command(SimpleNamespace(topic=topic, num_questions=self._ask_int("Number of questions", 5)))
 
     async def _handle_notes_command(self, args):
         """notes add|show|list|delete|export"""
