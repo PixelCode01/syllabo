@@ -4,7 +4,7 @@
 - Topics are read from the syllabus layout: units, weeks, bullet lists and comma-separated lists. The old offline mode added unrelated topics (like "Machine Learning" for a DBMS course) and dropped real ones.
 - `quiz --content-file notes.txt` builds fill-in-the-blank questions from your notes. Topic-only quizzes explain that they need a Gemini key instead of showing placeholder questions.
 - Offline study notes quote the most informative sentences from your material.
-- `notes add --topic ...` keeps your own notes per topic, and `quiz --topic` then builds its questions from them, with or without a key. A few lines of notes are enough.
+- `notes add --topic ...` keeps your own notes per topic, and `quiz --topic` then builds its questions from them, with or without a key. A few lines of notes are enough. The menu has them under My Notes.
 
 **Command line**
 - `analyze --file` / `--text` now run without prompts, and `--search-videos`, `--save`, `--export-format` and `--add-to-review` work.
