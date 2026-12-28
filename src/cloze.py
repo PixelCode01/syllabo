@@ -79,6 +79,8 @@ def _document_frequency(sentences: List[str]) -> Dict[str, int]:
 
 
 def make_cloze_questions(content: str, num_questions: int = 5, seed: Optional[int] = 0) -> List[Dict]:
+    if num_questions <= 0:
+        return []
     rng = random.Random(seed)
     sentences = _sentences(content)
     doc_freq = _document_frequency(sentences)
@@ -121,7 +123,10 @@ def make_cloze_questions(content: str, num_questions: int = 5, seed: Optional[in
         distractors.sort(key=lambda t: (t[0].isupper() != term[0].isupper(), abs(len(t) - len(term)), rng.random()))
         options = distractors[:3] + [term]
         rng.shuffle(options)
-        blanked = re.sub(rf"\b{re.escape(term)}\b", "_____", sentence, count=1)
+        # Lookarounds instead of \b so terms ending in + or # (e.g. libstdc++) still blank.
+        blanked = re.sub(rf"(?<![A-Za-z0-9_]){re.escape(term)}(?![A-Za-z0-9_])", "_____", sentence, count=1)
+        if "_____" not in blanked:
+            continue
         questions.append({
             "question": f"Fill in the blank: {blanked}",
             "type": "multiple_choice",

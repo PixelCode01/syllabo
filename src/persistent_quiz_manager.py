@@ -157,7 +157,7 @@ class PersistentQuizManager:
             'timestamp': datetime.now().isoformat(),
             'score': score,
             'total_questions': total_questions,
-            'percentage': round((score / total_questions) * 100, 1),
+            'percentage': round((score / total_questions) * 100, 1) if total_questions > 0 else 0.0,
             'time_taken_minutes': time_taken,
             'answers': answers
         }
@@ -285,7 +285,7 @@ Make sure questions test understanding of the actual content from the resources 
             
             # Try to parse JSON response
             import re
-            json_match = re.search(r'\{.*\}', response, re.DOTALL)
+            json_match = re.search(r'\{.*\}', response, re.DOTALL) if response else None
             if json_match:
                 quiz_data = json.loads(json_match.group())
                 return quiz_data
@@ -327,7 +327,7 @@ Format as JSON:
             response = await self.ai_client.get_completion(prompt)
             
             import re
-            json_match = re.search(r'\{.*\}', response, re.DOTALL)
+            json_match = re.search(r'\{.*\}', response, re.DOTALL) if response else None
             if json_match:
                 return json.loads(json_match.group())
             else:

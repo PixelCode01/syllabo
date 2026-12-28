@@ -8,19 +8,21 @@ class SyllabusParser:
         pass
     
     def load_from_file(self, file_path: str) -> str:
-        if file_path.endswith('.pdf'):
+        if file_path.lower().endswith('.pdf'):
             return self._extract_from_pdf(file_path)
         else:
             with open(file_path, 'r', encoding='utf-8') as f:
                 return f.read()
     
     def _extract_from_pdf(self, pdf_path: str) -> str:
-        text = ""
+        parts = []
         with open(pdf_path, 'rb') as file:
             reader = PyPDF2.PdfReader(file)
             for page in reader.pages:
-                text += page.extract_text()
-        return text
+                page_text = page.extract_text()
+                if page_text:
+                    parts.append(page_text)
+        return "\n".join(parts)
     
     async def extract_topics(self, syllabus_text: str, ai_client) -> List[Dict]:
         """Extract topics using advanced text analysis with AI enhancement"""
@@ -85,7 +87,7 @@ Extract 3-5 main topics, each with 2-3 subtopics. No explanations, just the JSON
                 # Try to extract JSON from response if it's embedded in text
                 import re
                 # Look for JSON array pattern
-                json_match = re.search(r'\[[\s\S]*?\]', response)
+                json_match = re.search(r'\[[\s\S]*\]', response)
                 if json_match:
                     try:
                         ai_topics = json.loads(json_match.group())
@@ -304,6 +306,11 @@ Extract 3-5 main topics, each with 2-3 subtopics. No explanations, just the JSON
                 current_list = []
                 in_list = False
         
+        if current_list and len(current_list) >= 2:
+            topics.append({
+                "name": self._infer_topic_name(current_list),
+                "subtopics": current_list[:5]
+            })
         return topics
     
     def _extract_keyword_topics(self, text: str) -> List[Dict]:

@@ -272,7 +272,7 @@ class SyllaboMain:
                     else:
                         empty_lines = 0
                     lines.append(line)
-                except KeyboardInterrupt:
+                except (KeyboardInterrupt, EOFError):
                     self.console.print("\n[yellow]Input cancelled[/yellow]")
                     return
             
@@ -342,34 +342,30 @@ class SyllaboMain:
             self.console.print("[yellow]No topics found. Please analyze a syllabus first or use syllabus/text option.[/yellow]")
             return
         
+        shown = topics[:20]
         topics_table = Table(title="Available Topics", border_style="bright_green")
         topics_table.add_column("ID", style="bright_cyan", width=5)
         topics_table.add_column("Topic", style="bright_white")
         
-        for i, topic in enumerate(topics[:10], 1):
+        for i, topic in enumerate(shown, 1):
             topics_table.add_row(str(i), topic.get('name', 'Unknown'))
         
         self.console.print(topics_table)
         
-        try:
-            choice = int(Prompt.ask("[bright_yellow]Select topic number[/bright_yellow]", default="1"))
-            if 1 <= choice <= len(topics):
-                selected_topic = topics[choice - 1]
-                
-                # Ask for number of questions
-                num_questions = int(Prompt.ask("[bright_yellow]Number of questions[/bright_yellow]", default="5"))
-                
-                with self.console.status("[bright_cyan]Generating quiz..."):
-                    quiz_data = await self.quiz_generator.generate_quiz(selected_topic['name'], num_questions)
-                
-                if quiz_data:
-                    await self._take_quiz(quiz_data)
-                else:
-                    self.console.print("[yellow]Could not generate quiz for this topic[/yellow]")
+        choice = self._ask_int("[bright_yellow]Select topic number[/bright_yellow]", 1)
+        if 1 <= choice <= len(shown):
+            selected_topic = shown[choice - 1]
+            num_questions = self._ask_int("[bright_yellow]Number of questions[/bright_yellow]", 5)
+            
+            with self.console.status("[bright_cyan]Generating quiz..."):
+                quiz_data = await self.quiz_generator.generate_quiz(selected_topic['name'], num_questions)
+            
+            if quiz_data:
+                await self._take_quiz(quiz_data)
             else:
-                self.console.print("[red]Invalid selection[/red]")
-        except ValueError:
-            self.console.print("[red]Please enter a valid number[/red]")
+                self.console.print("[yellow]Could not generate quiz for this topic[/yellow]")
+        else:
+            self.console.print("[red]Invalid selection[/red]")
     
     async def _quiz_from_syllabus(self):
         """Generate quiz from syllabus file"""
@@ -415,7 +411,7 @@ class SyllaboMain:
                 else:
                     empty_lines = 0
                 lines.append(line)
-            except KeyboardInterrupt:
+            except (KeyboardInterrupt, EOFError):
                 self.console.print("\n[yellow]Input cancelled[/yellow]")
                 return
         
@@ -427,7 +423,7 @@ class SyllaboMain:
         
         try:
             topic_name = Prompt.ask("[bright_cyan]Quiz topic/subject[/bright_cyan]", default="Study Material")
-            num_questions = int(Prompt.ask("[bright_yellow]Number of questions[/bright_yellow]", default="5"))
+            num_questions = self._ask_int("[bright_yellow]Number of questions[/bright_yellow]", 5)
             
             # Generate quiz from content
             with self.console.status("[bright_cyan]Generating quiz from your content..."):
@@ -438,8 +434,6 @@ class SyllaboMain:
             else:
                 self.console.print("[yellow]Could not generate quiz from this content[/yellow]")
                 
-        except ValueError:
-            self.console.print("[red]Please enter a valid number for questions[/red]")
         except Exception as e:
             self.console.print(f"[bright_red]Error: {e}[/bright_red]")
     
@@ -505,7 +499,7 @@ class SyllaboMain:
                         self.console.print("[bright_green]Correct![/bright_green]")
                         is_correct = True
                     else:
-                        correct_option = options[correct_index] if correct_index < len(options) else "Unknown"
+                        correct_option = options[correct_index] if 0 <= correct_index < len(options) else "Unknown"
                         self.console.print(f"[bright_red]Incorrect. The correct answer was {correct_display}: {correct_option}[/bright_red]")
                         
                 except ValueError:
@@ -700,6 +694,18 @@ class SyllaboMain:
                 topic=topic
             )
             self.console.print(f"[bright_green]Bookmark saved with ID: {bookmark_id}[/bright_green]")
+
+        elif action == "delete":
+            bookmarks = self.bookmark_manager.get_all_bookmarks()
+            if not bookmarks:
+                self.console.print("[yellow]No bookmarks saved yet[/yellow]")
+                return
+            for i, bookmark in enumerate(bookmarks, 1):
+                self.console.print(f"  {i}. {bookmark.video_title} ({bookmark.topic})")
+            choice = Prompt.ask("[bright_cyan]Bookmark to delete[/bright_cyan]", choices=[str(i) for i in range(1, len(bookmarks) + 1)])
+            bookmark = bookmarks[int(choice) - 1]
+            self.bookmark_manager.delete_bookmark(bookmark.id)
+            self.console.print(f"[bright_green]Deleted '{bookmark.video_title}'.[/bright_green]")
     
     def _ask_int(self, label: str, default: int, minimum: int = 1) -> int:
         """Ask for a whole number, asking again instead of crashing on a typo."""
@@ -713,6 +719,11 @@ class SyllaboMain:
         """Interactive study session with Pomodoro timer"""
         self.console.print(Rule("[bold bright_blue]Study Sessions[/bold bright_blue]"))
         
+        if self.study_session_manager.current_session:
+            current = self.study_session_manager.current_session
+            self.console.print(f"[yellow]A session on '{current.topic}' is already running. End it first with: python main.py session end[/yellow]")
+            return
+
         topic = Prompt.ask("[bright_cyan]Study topic[/bright_cyan]")
         duration = self._ask_int("[bright_yellow]Session duration (minutes)[/bright_yellow]", 25)
         
@@ -1043,6 +1054,11 @@ class SyllaboMain:
                 if not stats:
                     self.console.print(f"[yellow]Topic '{args.topic}' not found[/yellow]")
                     return
+                if args.format != 'table':
+                    self._print_rows(args.format, [stats],
+                                     ['topic_name', 'mastery_level', 'success_rate', 'total_reviews',
+                                      'success_streak', 'next_review_date', 'current_interval'])
+                    return
                 
                 stats_panel = Panel(
                     f"Mastery Level: {stats['mastery_level']}\n"
@@ -1059,6 +1075,18 @@ class SyllaboMain:
             else:
                 summary = self.spaced_repetition.get_study_summary()
                 analytics = self.spaced_repetition.get_learning_analytics()
+                if args.format != 'table':
+                    row = {
+                        'total_topics': summary['total_topics'],
+                        'due_now': summary['due_now'],
+                        'due_today': summary['due_today'],
+                        'mastered_topics': summary['mastered_topics'],
+                        'average_success_rate': summary['average_success_rate'],
+                        'total_reviews': analytics.get('total_reviews', 0),
+                        'retention_rate': analytics['retention_rate'],
+                    }
+                    self._print_rows(args.format, [row], list(row.keys()))
+                    return
                 
                 stats_table = Table(title="Review Statistics", border_style="bright_blue")
                 stats_table.add_column("Metric", style="bright_cyan")
@@ -1069,7 +1097,7 @@ class SyllaboMain:
                 stats_table.add_row("Due Today", str(summary['due_today']))
                 stats_table.add_row("Mastered Topics", str(summary['mastered_topics']))
                 stats_table.add_row("Average Success Rate", f"{summary['average_success_rate']}%")
-                stats_table.add_row("Total Reviews", str(analytics['total_reviews']))
+                stats_table.add_row("Total Reviews", str(analytics.get('total_reviews', 0)))
                 stats_table.add_row("Retention Rate", f"{analytics['retention_rate']}%")
                 
                 self.console.print(stats_table)
@@ -1097,6 +1125,20 @@ class SyllaboMain:
                 self.console.print(f"[bright_green]Removed '{topic}' from review schedule[/bright_green]")
             else:
                 self.console.print(f"[yellow]Topic '{args.topic}' not found in review schedule[/yellow]")
+
+        elif args.review_action == 'help':
+            self.console.print(
+                "Spaced repetition commands:\n"
+                "  review add --topic NAME [--description TEXT]\n"
+                "  review add --syllabus-id ID\n"
+                "  review list [--format table|json|csv]\n"
+                "  review due [--format table|json|csv]\n"
+                "  review start\n"
+                "  review mark --topic NAME --success|--failure\n"
+                "  review stats [--topic NAME] [--format table|json|csv]\n"
+                "  review calendar [--out exports/reviews.ics]\n"
+                "  review remove --topic NAME"
+            )
     
     @staticmethod
     def _print_rows(fmt, rows, columns):
@@ -1124,8 +1166,11 @@ class SyllaboMain:
             return
         
         if args.action == 'create':
-            if not all([args.title, args.type, args.target, args.unit]):
+            if not all([args.title, args.type, args.unit]) or args.target is None:
                 self.console.print("[red]Error: Title, type, target, and unit are required for creating goals[/red]")
+                return
+            if args.target < 1:
+                self.console.print("[red]Target must be at least 1.[/red]")
                 return
             
             goal_id = self.goals_manager.create_goal(
@@ -1194,10 +1239,13 @@ class SyllaboMain:
     
     async def _handle_quiz_command(self, args):
         """Handle quiz command from CLI"""
+        num_questions = getattr(args, 'num_questions', 5)
+        if num_questions < 1:
+            self.console.print("[red]Number of questions must be at least 1.[/red]")
+            return
         # If specific arguments provided, use them directly
         if hasattr(args, 'topic') and args.topic:
             # Generate quiz for specific topic
-            num_questions = getattr(args, 'num_questions', 5)
             notes = self.topic_notes.text(args.topic)
 
             if notes:
@@ -1223,8 +1271,6 @@ class SyllaboMain:
                 with self.console.status("[bright_cyan]Loading content..."):
                     content = self.syllabus_parser.load_from_file(args.content_file)
                     topic_name = os.path.basename(args.content_file)
-                
-                num_questions = getattr(args, 'num_questions', 5)
                 
                 with self.console.status("[bright_cyan]Generating quiz from file..."):
                     quiz_data = await self.quiz_generator.generate_quiz_from_content(content, topic_name, num_questions)
@@ -1259,6 +1305,9 @@ class SyllaboMain:
         manager = self.study_session_manager
         action = getattr(args, 'action', None)
         if action == 'start':
+            if args.duration < 1:
+                self.console.print("[red]Session duration must be at least 1 minute.[/red]")
+                return
             current = manager.current_session
             if current:
                 self.console.print(f"[yellow]A session on '{current.topic}' is already running. End it first with: python main.py session end[/yellow]")
@@ -1294,13 +1343,26 @@ class SyllaboMain:
             week = [e for e in past if datetime.fromisoformat(e["date"]) >= week_ago]
 
             def minutes(entries):
-                return sum(int(e.get("minutes") or 0) for e in entries)
+                total = 0
+                for e in entries:
+                    try:
+                        total += int(e.get("minutes") or 0)
+                    except (ValueError, TypeError):
+                        pass
+                return total
 
-            self.console.print(f"{len(past)} sessions, {minutes(past)} min in all; "
-                               f"{len(week)} sessions, {minutes(week)} min in the last 7 days.")
+            p_word = "session" if len(past) == 1 else "sessions"
+            w_word = "session" if len(week) == 1 else "sessions"
+            self.console.print(f"{len(past)} {p_word}, {minutes(past)} min in all; "
+                               f"{len(week)} {w_word}, {minutes(week)} min in the last 7 days.")
             by_topic = {}
             for e in past:
-                by_topic[e.get("topic") or "?"] = by_topic.get(e.get("topic") or "?", 0) + int(e.get("minutes") or 0)
+                key = e.get("topic") or "?"
+                try:
+                    mins = int(e.get("minutes") or 0)
+                except (ValueError, TypeError):
+                    mins = 0
+                by_topic[key] = by_topic.get(key, 0) + mins
             table = Table(title="Time per topic", header_style="bold bright_cyan")
             table.add_column("Topic")
             table.add_column("Minutes", justify="right")
@@ -1535,7 +1597,6 @@ For detailed help on any command, use:
         except Exception as e:
             self.console.print(f"[red]Error finding resources for {topic_name}: {e}[/red]")
             return None
-            self.console.print(f"[red]Error finding resources for {topic_name}: {e}[/red]")
     
     async def _interactive_notes(self):
         """Interactive notes generation"""
@@ -1737,15 +1798,11 @@ For detailed help on any command, use:
     def _combine_all_resources(self, general_resources: Dict, youtube_resources: Dict) -> Dict:
         """Combine general resources with YouTube resources"""
         combined = general_resources.copy()
-        
-        if 'videos' not in combined:
-            combined['videos'] = []
-        combined['videos'].extend(youtube_resources.get('videos', []))
-        
-        if 'playlists' not in combined:
-            combined['playlists'] = []
-        combined['playlists'].extend(youtube_resources.get('playlists', []))
-        
+        combined['videos'] = list(combined.get('videos', [])) + list(youtube_resources.get('videos', []))
+        combined['playlists'] = list(combined.get('playlists', [])) + list(youtube_resources.get('playlists', []))
+        for key in ('topic_coverage', 'missing_topics', 'study_order', 'channel_diversity'):
+            if key in youtube_resources:
+                combined[key] = youtube_resources[key]
         return combined
     
     def _display_resource_summary(self, resources: Dict):
@@ -1867,10 +1924,7 @@ For detailed help on any command, use:
     async def _create_resource_based_quiz(self, topic: str, resources: Dict):
         """Create a quiz based on the found resources"""
         try:
-            num_questions = int(Prompt.ask(
-                "[bright_yellow]How many questions for the quiz?[/bright_yellow]",
-                default="10"
-            ))
+            num_questions = self._ask_int("[bright_yellow]How many questions for the quiz?[/bright_yellow]", 10)
             
             difficulty = Prompt.ask(
                 "[bright_yellow]Quiz difficulty?[/bright_yellow]",
@@ -1900,8 +1954,6 @@ For detailed help on any command, use:
                 else:
                     self.console.print("[bright_cyan]Quiz saved! You can take it later from 'Saved Quizzes' menu.[/bright_cyan]")
             
-        except ValueError:
-            self.console.print("[red]Please enter a valid number for questions[/red]")
         except Exception as e:
             self.console.print(f"[red]Error creating quiz: {e}[/red]")
     
@@ -2019,42 +2071,36 @@ For detailed help on any command, use:
         )
         
         if action == "view":
-            try:
-                choice = int(Prompt.ask("[bright_yellow]Select resource ID to view[/bright_yellow]"))
-                if 1 <= choice <= len(saved_resources):
-                    selected = saved_resources[choice - 1]
-                    resource_data = self.resource_manager.load_saved_resources(selected['file'])
+            choice = self._ask_int("[bright_yellow]Select resource ID to view[/bright_yellow]", 1)
+            if 1 <= choice <= len(saved_resources):
+                selected = saved_resources[choice - 1]
+                resource_data = self.resource_manager.load_saved_resources(selected['file'])
+                
+                if resource_data:
+                    self.console.print(f"\n[bright_green]Resources for: {resource_data.get('topic')}[/bright_green]")
+                    self._display_resource_summary(resource_data.get('resources', {}))
                     
-                    if resource_data:
-                        self.console.print(f"\n[bright_green]Resources for: {resource_data.get('topic')}[/bright_green]")
-                        self._display_resource_summary(resource_data.get('resources', {}))
-                        
-                        self.console.print(f"\n[bright_cyan]Saved files:[/bright_cyan]")
-                        base_name = selected['file'].replace('.json', '')
-                        self.console.print(f"📄 Text: {base_name.replace('data/resources/', 'exports/')}.txt")
-                        self.console.print(f"CSV: {base_name.replace('data/resources/', 'exports/')}.csv")
-                        self.console.print(f"🌐 HTML: {base_name.replace('data/resources/', 'exports/')}.html")
-                else:
-                    self.console.print("[red]Invalid selection[/red]")
-            except ValueError:
-                self.console.print("[red]Please enter a valid number[/red]")
+                    self.console.print(f"\n[bright_cyan]Saved files:[/bright_cyan]")
+                    base_name = selected['file'].replace('.json', '')
+                    self.console.print(f"📄 Text: {base_name.replace('data/resources/', 'exports/')}.txt")
+                    self.console.print(f"CSV: {base_name.replace('data/resources/', 'exports/')}.csv")
+                    self.console.print(f"🌐 HTML: {base_name.replace('data/resources/', 'exports/')}.html")
+            else:
+                self.console.print("[red]Invalid selection[/red]")
         
         elif action == "create_quiz":
-            try:
-                choice = int(Prompt.ask("[bright_yellow]Select resource ID to create quiz from[/bright_yellow]"))
-                if 1 <= choice <= len(saved_resources):
-                    selected = saved_resources[choice - 1]
-                    resource_data = self.resource_manager.load_saved_resources(selected['file'])
-                    
-                    if resource_data:
-                        await self._create_resource_based_quiz(
-                            resource_data.get('topic', 'Unknown'),
-                            resource_data.get('resources', {})
-                        )
-                else:
-                    self.console.print("[red]Invalid selection[/red]")
-            except ValueError:
-                self.console.print("[red]Please enter a valid number[/red]")
+            choice = self._ask_int("[bright_yellow]Select resource ID to create quiz from[/bright_yellow]", 1)
+            if 1 <= choice <= len(saved_resources):
+                selected = saved_resources[choice - 1]
+                resource_data = self.resource_manager.load_saved_resources(selected['file'])
+                
+                if resource_data:
+                    await self._create_resource_based_quiz(
+                        resource_data.get('topic', 'Unknown'),
+                        resource_data.get('resources', {})
+                    )
+            else:
+                self.console.print("[red]Invalid selection[/red]")
     
     async def _interactive_saved_quizzes(self):
         """Interactive management of saved quizzes"""
@@ -2103,20 +2149,17 @@ For detailed help on any command, use:
     
     async def _select_and_take_quiz(self, saved_quizzes: List[Dict]):
         """Select and take a saved quiz"""
-        try:
-            choice = int(Prompt.ask("[bright_yellow]Select quiz ID to take[/bright_yellow]"))
-            if 1 <= choice <= len(saved_quizzes):
-                selected_quiz = saved_quizzes[choice - 1]
-                quiz_data = self.persistent_quiz_manager.load_quiz(selected_quiz['id'])
-                
-                if quiz_data:
-                    await self._take_persistent_quiz(quiz_data)
-                else:
-                    self.console.print("[red]Error loading quiz[/red]")
+        choice = self._ask_int("[bright_yellow]Select quiz ID to take[/bright_yellow]", 1)
+        if 1 <= choice <= len(saved_quizzes):
+            selected_quiz = saved_quizzes[choice - 1]
+            quiz_data = self.persistent_quiz_manager.load_quiz(selected_quiz['id'])
+            
+            if quiz_data:
+                await self._take_persistent_quiz(quiz_data)
             else:
-                self.console.print("[red]Invalid selection[/red]")
-        except ValueError:
-            self.console.print("[red]Please enter a valid number[/red]")
+                self.console.print("[red]Error loading quiz[/red]")
+        else:
+            self.console.print("[red]Invalid selection[/red]")
     
     async def _take_persistent_quiz(self, quiz_data: Dict):
         """Take a persistent quiz and save results"""
@@ -2134,6 +2177,7 @@ For detailed help on any command, use:
         
         score = 0
         total = len(questions)
+        answered = 0
         answers = []
         start_time = datetime.now()
         
@@ -2145,60 +2189,65 @@ For detailed help on any command, use:
             user_answer = None
             is_correct = False
             
-            if question_type == 'multiple_choice':
-                options = question.get('options', [])
-                if options:
-                    for j, option in enumerate(options, 1):
-                        self.console.print(f"  {j}. {option}")
-                    
-                    try:
-                        answer = int(Prompt.ask("[bright_yellow]Your answer[/bright_yellow]"))
-                        user_answer = answer
-                        correct_index = question.get('correct_answer', 0)
+            try:
+                if question_type == 'multiple_choice':
+                    options = question.get('options', [])
+                    if options:
+                        for j, option in enumerate(options, 1):
+                            self.console.print(f"  {j}. {option}")
                         
-                        if isinstance(correct_index, str):
-                            # If correct_answer is the actual text, find its index
-                            try:
-                                correct_index = options.index(correct_index)
-                            except ValueError:
-                                correct_index = 0
-                        
-                        correct_display = correct_index + 1
-                        
-                        if answer == correct_display:
-                            self.console.print("[bright_green]✓ Correct![/bright_green]")
-                            is_correct = True
-                        else:
-                            correct_option = options[correct_index] if correct_index < len(options) else "Unknown"
-                            self.console.print(f"[bright_red]✗ Incorrect. The correct answer was {correct_display}: {correct_option}[/bright_red]")
+                        try:
+                            answer = int(Prompt.ask("[bright_yellow]Your answer[/bright_yellow]"))
+                            user_answer = answer
+                            correct_index = question.get('correct_answer', 0)
                             
-                    except ValueError:
-                        self.console.print("[red]Invalid answer[/red]")
-                        user_answer = "invalid"
-                        
-            elif question_type == 'true_false':
-                answer = Prompt.ask("[bright_yellow]True or False (T/F)[/bright_yellow]").upper().strip()
-                user_answer = answer
-                correct_answer = question.get('correct_answer', True)
-                
-                if (answer == 'T' and correct_answer) or (answer == 'F' and not correct_answer):
-                    self.console.print("[bright_green]✓ Correct![/bright_green]")
-                    is_correct = True
-                else:
-                    correct_text = "True" if correct_answer else "False"
-                    self.console.print(f"[bright_red]✗ Incorrect. The correct answer was {correct_text}[/bright_red]")
+                            if isinstance(correct_index, str):
+                                # If correct_answer is the actual text, find its index
+                                try:
+                                    correct_index = options.index(correct_index)
+                                except ValueError:
+                                    correct_index = 0
+                            
+                            correct_display = correct_index + 1
+                            
+                            if answer == correct_display:
+                                self.console.print("[bright_green]✓ Correct![/bright_green]")
+                                is_correct = True
+                            else:
+                                correct_option = options[correct_index] if 0 <= correct_index < len(options) else "Unknown"
+                                self.console.print(f"[bright_red]✗ Incorrect. The correct answer was {correct_display}: {correct_option}[/bright_red]")
+                                
+                        except ValueError:
+                            self.console.print("[red]Invalid answer[/red]")
+                            user_answer = "invalid"
+                            
+                elif question_type == 'true_false':
+                    answer = Prompt.ask("[bright_yellow]True or False (T/F)[/bright_yellow]").upper().strip()
+                    user_answer = answer
+                    correct_answer = question.get('correct_answer', True)
                     
-            elif question_type == 'short_answer':
-                answer = Prompt.ask("[bright_yellow]Your answer[/bright_yellow]").strip()
-                user_answer = answer
-                correct_answer = question.get('correct_answer', '')
-                
-                if self._check_short_answer_match(answer, correct_answer):
-                    self.console.print("[bright_green]✓ Correct![/bright_green]")
-                    is_correct = True
-                else:
-                    self.console.print(f"[bright_red]✗ Incorrect. Expected: {correct_answer}[/bright_red]")
-            
+                    if (answer == 'T' and correct_answer) or (answer == 'F' and not correct_answer):
+                        self.console.print("[bright_green]✓ Correct![/bright_green]")
+                        is_correct = True
+                    else:
+                        correct_text = "True" if correct_answer else "False"
+                        self.console.print(f"[bright_red]✗ Incorrect. The correct answer was {correct_text}[/bright_red]")
+                        
+                elif question_type == 'short_answer':
+                    answer = Prompt.ask("[bright_yellow]Your answer[/bright_yellow]").strip()
+                    user_answer = answer
+                    correct_answer = question.get('correct_answer', '')
+                    
+                    if self._check_short_answer_match(answer, correct_answer):
+                        self.console.print("[bright_green]✓ Correct![/bright_green]")
+                        is_correct = True
+                    else:
+                        self.console.print(f"[bright_red]✗ Incorrect. Expected: {correct_answer}[/bright_red]")
+            except (EOFError, KeyboardInterrupt):
+                self.console.print("\n[yellow]Quiz stopped.[/yellow]")
+                break
+
+            answered += 1
             explanation = question.get('explanation', '')
             if explanation:
                 self.console.print(f"[dim]{explanation}[/dim]")
@@ -2219,16 +2268,22 @@ For detailed help on any command, use:
                 'explanation': explanation
             })
         
+        if not answered:
+            return
+
         end_time = datetime.now()
         time_taken = int((end_time - start_time).total_seconds() / 60)
         
-        percentage = (score / total) * 100
+        percentage = (score / answered) * 100
+        self.activity_log.add("quiz", title=quiz_data.get('title', 'Quiz'), score=score,
+                              answered=answered, percentage=round(percentage, 1))
         self.console.print(f"\n[bold bright_green]Quiz Complete![/bold bright_green]")
-        self.console.print(f"Score: {score}/{total} ({percentage:.1f}%)")
+        note = f" ({answered} of {total} answered)" if answered < total else ""
+        self.console.print(f"Score: {score}/{answered} ({percentage:.1f}%){note}")
         self.console.print(f"Time taken: {time_taken} minutes")
         
         quiz_id = quiz_data.get('id')
-        if quiz_id:
+        if quiz_id and answered == total:
             success = self.persistent_quiz_manager.save_quiz_attempt(
                 quiz_id, score, total, answers, time_taken
             )
@@ -2249,67 +2304,61 @@ For detailed help on any command, use:
     
     async def _show_quiz_statistics(self, saved_quizzes: List[Dict]):
         """Show detailed statistics for a quiz"""
-        try:
-            choice = int(Prompt.ask("[bright_yellow]Select quiz ID to view stats[/bright_yellow]"))
-            if 1 <= choice <= len(saved_quizzes):
-                selected_quiz = saved_quizzes[choice - 1]
-                stats = self.persistent_quiz_manager.get_quiz_statistics(selected_quiz['id'])
+        choice = self._ask_int("[bright_yellow]Select quiz ID to view stats[/bright_yellow]", 1)
+        if 1 <= choice <= len(saved_quizzes):
+            selected_quiz = saved_quizzes[choice - 1]
+            stats = self.persistent_quiz_manager.get_quiz_statistics(selected_quiz['id'])
+            
+            if stats:
+                self.console.print(f"\n[bold bright_green]Statistics: {stats.get('quiz_title')}[/bold bright_green]")
                 
-                if stats:
-                    self.console.print(f"\n[bold bright_green]Statistics: {stats.get('quiz_title')}[/bold bright_green]")
-                    
-                    stats_table = Table(border_style="bright_blue")
-                    stats_table.add_column("Metric", style="bright_cyan")
-                    stats_table.add_column("Value", style="bright_white")
-                    
-                    stats_table.add_row("Total Attempts", str(stats.get('total_attempts', 0)))
-                    stats_table.add_row("Best Score", f"{stats.get('best_score', 0):.1f}%")
-                    stats_table.add_row("Average Score", f"{stats.get('average_score', 0):.1f}%")
-                    stats_table.add_row("Latest Score", f"{stats.get('latest_score', 0):.1f}%")
-                    stats_table.add_row("Trend", stats.get('improvement_trend', 'Unknown'))
-                    
-                    self.console.print(stats_table)
-                    
-                    recent_attempts = stats.get('attempts_history', [])
-                    if recent_attempts:
-                        self.console.print("\n[bright_cyan]Recent Attempts:[/bright_cyan]")
-                        for attempt in recent_attempts[-3:]:
-                            date = attempt.get('timestamp', '')[:10]
-                            score = attempt.get('percentage', 0)
-                            self.console.print(f"  📅 {date}: {score:.1f}%")
-                else:
-                    self.console.print("[red]Could not load statistics[/red]")
+                stats_table = Table(border_style="bright_blue")
+                stats_table.add_column("Metric", style="bright_cyan")
+                stats_table.add_column("Value", style="bright_white")
+                
+                stats_table.add_row("Total Attempts", str(stats.get('total_attempts', 0)))
+                stats_table.add_row("Best Score", f"{stats.get('best_score', 0):.1f}%")
+                stats_table.add_row("Average Score", f"{stats.get('average_score', 0):.1f}%")
+                stats_table.add_row("Latest Score", f"{stats.get('latest_score', 0):.1f}%")
+                stats_table.add_row("Trend", stats.get('improvement_trend', 'Unknown'))
+                
+                self.console.print(stats_table)
+                
+                recent_attempts = stats.get('attempts_history', [])
+                if recent_attempts:
+                    self.console.print("\n[bright_cyan]Recent Attempts:[/bright_cyan]")
+                    for attempt in recent_attempts[-3:]:
+                        date = attempt.get('timestamp', '')[:10]
+                        score = attempt.get('percentage', 0)
+                        self.console.print(f"  📅 {date}: {score:.1f}%")
             else:
-                self.console.print("[red]Invalid selection[/red]")
-        except ValueError:
-            self.console.print("[red]Please enter a valid number[/red]")
+                self.console.print("[red]Could not load statistics[/red]")
+        else:
+            self.console.print("[red]Invalid selection[/red]")
     
     async def _delete_quiz(self, saved_quizzes: List[Dict]):
         """Delete a saved quiz"""
-        try:
-            choice = int(Prompt.ask("[bright_yellow]Select quiz ID to delete[/bright_yellow]"))
-            if 1 <= choice <= len(saved_quizzes):
-                selected_quiz = saved_quizzes[choice - 1]
-                
-                # Confirm deletion
-                confirm = Prompt.ask(
-                    f"[bright_red]Delete quiz '{selected_quiz.get('title', 'Unknown')}'? This cannot be undone.[/bright_red]",
-                    choices=["yes", "no"],
-                    default="no"
-                )
-                
-                if confirm == "yes":
-                    success = self.persistent_quiz_manager.delete_quiz(selected_quiz['id'])
-                    if success:
-                        self.console.print("[bright_green]Quiz deleted successfully[/bright_green]")
-                    else:
-                        self.console.print("[red]Error deleting quiz[/red]")
+        choice = self._ask_int("[bright_yellow]Select quiz ID to delete[/bright_yellow]", 1)
+        if 1 <= choice <= len(saved_quizzes):
+            selected_quiz = saved_quizzes[choice - 1]
+            
+            # Confirm deletion
+            confirm = Prompt.ask(
+                f"[bright_red]Delete quiz '{selected_quiz.get('title', 'Unknown')}'? This cannot be undone.[/bright_red]",
+                choices=["yes", "no"],
+                default="no"
+            )
+            
+            if confirm == "yes":
+                success = self.persistent_quiz_manager.delete_quiz(selected_quiz['id'])
+                if success:
+                    self.console.print("[bright_green]Quiz deleted successfully[/bright_green]")
                 else:
-                    self.console.print("[yellow]Deletion cancelled[/yellow]")
+                    self.console.print("[red]Error deleting quiz[/red]")
             else:
-                self.console.print("[red]Invalid selection[/red]")
-        except ValueError:
-            self.console.print("[red]Please enter a valid number[/red]")
+                self.console.print("[yellow]Deletion cancelled[/yellow]")
+        else:
+            self.console.print("[red]Invalid selection[/red]")
     
     # Helper methods for AI learning features
     async def _handle_history_command(self, args):
@@ -2389,25 +2438,33 @@ For detailed help on any command, use:
         notes = self.topic_notes
         action = getattr(args, 'action', None)
         if action == 'add':
+            topic = (args.topic or "").strip()
+            if not topic:
+                self.console.print("[yellow]Give a topic name with --topic.[/yellow]")
+                return
             text = args.text or ""
             if args.file:
                 if not os.path.exists(args.file):
                     self.console.print(f"[bright_red]File not found: {args.file}[/bright_red]")
                     return
-                text = self.syllabus_parser.load_from_file(args.file)
+                try:
+                    text = self.syllabus_parser.load_from_file(args.file)
+                except Exception as e:
+                    self.console.print(f"[bright_red]Couldn't read {args.file}: {e}[/bright_red]")
+                    return
             elif not text and not sys.stdin.isatty():
                 text = sys.stdin.read()  # cat lecture.txt | python main.py notes add --topic ...
             if not text.strip():
                 self.console.print("[yellow]Give the note with --text or --file, or pipe it in.[/yellow]")
                 return
-            count = notes.add(args.topic, text)
-            self.console.print(f"[bright_green]Saved. '{args.topic}' has {count} note{'s' if count != 1 else ''}.[/bright_green]")
+            count = notes.add(topic, text)
+            self.console.print(f"[bright_green]Saved. '{escape(topic)}' has {count} note{'s' if count != 1 else ''}.[/bright_green]")
             if count == 1:
-                self.console.print(f"[dim]Quiz yourself on it: python main.py quiz --topic \"{args.topic}\"[/dim]")
+                self.console.print(f"[dim]Quiz yourself on it: python main.py quiz --topic \"{escape(topic)}\"[/dim]")
         elif action == 'show':
             entries = notes.get(args.topic)
             if not entries:
-                self.console.print(f"[yellow]No notes for '{args.topic}'.[/yellow]")
+                self.console.print(f"[yellow]No notes for '{escape(args.topic)}'.[/yellow]")
                 return
             for i, entry in enumerate(entries, 1):
                 self.console.print(Panel(escape(entry['text']), title=f"{i}", subtitle=entry.get('added', '')[:16].replace('T', ' '),
@@ -2426,16 +2483,20 @@ For detailed help on any command, use:
             self.console.print(table)
         elif action == 'delete':
             if notes.delete(args.topic, args.number):
-                what = f"note {args.number}" if args.number else "all notes"
-                self.console.print(f"[bright_green]Deleted {what} for '{args.topic}'.[/bright_green]")
+                what = f"note {args.number}" if args.number is not None else "all notes"
+                self.console.print(f"[bright_green]Deleted {what} for '{escape(args.topic)}'.[/bright_green]")
             else:
-                self.console.print(f"[yellow]Nothing to delete for '{args.topic}'{f' (number {args.number})' if args.number else ''}.[/yellow]")
+                suffix = f" (number {args.number})" if args.number is not None else ""
+                self.console.print(f"[yellow]Nothing to delete for '{escape(args.topic)}'{suffix}.[/yellow]")
         elif action == 'export':
             markdown = notes.to_markdown(args.topic)
             if not markdown:
                 self.console.print("[yellow]No notes to export.[/yellow]")
                 return
             if args.out:
+                directory = os.path.dirname(args.out)
+                if directory:
+                    os.makedirs(directory, exist_ok=True)
                 with open(args.out, 'w', encoding='utf-8') as f:
                     f.write(markdown)
                 self.console.print(f"[bright_green]Wrote {args.out}[/bright_green]")
@@ -2470,7 +2531,7 @@ For detailed help on any command, use:
             self.console.print(f"[red]Can't make a plan: {e}.[/red]")
             return
 
-        table = Table(title=f"Study plan: {title}", header_style="bold bright_cyan")
+        table = Table(title=f"Study plan: {escape(title)}", header_style="bold bright_cyan")
         table.add_column("Date", style="dim")
         table.add_column("Day")
         table.add_column("What to do")
@@ -2482,6 +2543,9 @@ For detailed help on any command, use:
         study_days = sum(1 for _, kind, _ in plan if kind == "study")
         self.console.print(f"[dim]{len(topics)} topics over {study_days} study days.[/dim]")
         if args.out:
+            directory = os.path.dirname(args.out)
+            if directory:
+                os.makedirs(directory, exist_ok=True)
             with open(args.out, "w", encoding="utf-8", newline="") as f:
                 f.write(plan_to_ics(plan, title))
             self.console.print(f"[green]Saved the plan to {args.out}[/green]")

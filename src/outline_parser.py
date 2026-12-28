@@ -27,10 +27,14 @@ def _clean(text: str) -> str:
 
 
 def _split_list(text: str) -> List[str]:
-    # Commas inside brackets, as in "Normal forms (1NF, 2NF, BCNF)", don't split.
-    masked = re.sub(r"\([^()]*\)", lambda m: m.group(0).replace(",", "\0").replace(";", "\1"), text)
+    # Commas, semicolons and "and" inside brackets stay together.
+    def mask(m):
+        s = m.group(0).replace(",", "\0").replace(";", "\1")
+        return re.sub(r"\band\b", "\2", s)
+
+    masked = re.sub(r"\([^()]*\)|\[[^\[\]]*\]", mask, text)
     parts = re.split(r",|;|\band\b(?=[^,]*$)", masked)
-    parts = [x.replace("\0", ",").replace("\1", ";") for x in parts]
+    parts = [x.replace("\0", ",").replace("\1", ";").replace("\2", "and") for x in parts]
     return [p for p in (_clean(x) for x in parts) if len(p) > 2]
 
 

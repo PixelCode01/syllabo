@@ -44,6 +44,8 @@ class QuizGenerator:
         ones built from the material itself. It used to make up placeholder
         questions with options like "Option A".
         """
+        if num_questions <= 0:
+            return self._quiz(topic, [], content)
         if not content or len(content.strip()) < 10:
             return self._quiz(topic, [], error="There's no material to build a quiz from.")
         if not getattr(self.ai_client, "use_gemini", False):
@@ -93,9 +95,11 @@ Requirements:
                         if questions and len(questions) > 0:
                             # Validate and clean questions
                             valid_questions = []
-                            for q in questions[:num_questions]:
-                                if self._validate_question(q):
+                            for q in questions:
+                                if isinstance(q, dict) and self._validate_question(q):
                                     valid_questions.append(q)
+                                    if len(valid_questions) >= num_questions:
+                                        break
                             
                             if valid_questions:
                                 quiz = {
@@ -128,6 +132,10 @@ Requirements:
             "completed_at": datetime.now().isoformat()
         }
         
+        if not quiz["questions"]:
+            print("No questions available.")
+            return results
+
         print(f"\nStarting quiz: {quiz['topic']}")
         print(f"Questions: {len(quiz['questions'])}")
         print("-" * 50)
@@ -206,9 +214,11 @@ Requirements:
             options = question.get('options', [])
             correct_answer = question.get('correct_answer')
             
-            if not options or len(options) < 2:
+            if not isinstance(options, list) or len(options) < 2:
                 return False
-            if correct_answer is None or correct_answer < 0 or correct_answer >= len(options):
+            if isinstance(correct_answer, bool) or not isinstance(correct_answer, int):
+                return False
+            if correct_answer < 0 or correct_answer >= len(options):
                 return False
                 
         elif question_type == 'true_false':
@@ -265,6 +275,8 @@ Requirements:
         """Check if short answer is approximately correct"""
         user_words = set(user_answer.lower().split())
         correct_words = set(correct_answer.lower().split())
+        if not correct_words:
+            return False
         
         overlap = len(user_words.intersection(correct_words))
         return overlap >= len(correct_words) * 0.6  # 60% word overlap
