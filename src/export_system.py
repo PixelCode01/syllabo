@@ -1,4 +1,5 @@
 import csv
+import html
 import json
 import os
 from datetime import datetime
@@ -26,11 +27,14 @@ class ExportSystem:
         
         # Generate filename if not provided
         if not filename:
+            ext = 'md' if format_type.lower() == 'markdown' else format_type
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            filename = os.path.join('exports', f"syllabo_export_{timestamp}.{format_type}")
+            filename = os.path.join('exports', f"syllabo_export_{timestamp}.{ext}")
         elif not os.path.dirname(filename):
             # If filename has no directory part, put it in exports
             filename = os.path.join('exports', filename)
+        else:
+            os.makedirs(os.path.dirname(filename), exist_ok=True)
             
         # Call the appropriate export method based on format
         if format_type.lower() in ['json', 'j']:
@@ -65,12 +69,12 @@ class ExportSystem:
                 for video in videos:
                     writer.writerow({
                         'topic': topic,
-                        'title': video['title'],
-                        'channel': video['channel'],
+                        'title': video.get('title', 'Untitled'),
+                        'channel': video.get('channel', 'Unknown'),
                         'url': self._get_resource_url(video),
-                        'type': video.get('type', 'video'),
+                        'type': video.get('type') or 'video',
                         'duration': video.get('duration', ''),
-                        'view_count': video.get('view_count', 0),
+                        'view_count': video.get('view_count') or 0,
                         'video_count': video.get('video_count', 0) if video.get('type') == 'playlist' else '',
                         'relevance_score': video.get('relevance_score', 0),
                         'composite_score': video.get('composite_score', 0),
@@ -98,12 +102,12 @@ class ExportSystem:
                 "video_count": len(videos),
                 "resources": [
                     {
-                        "title": v["title"],
-                        "channel": v["channel"],
+                        "title": v.get("title", "Untitled"),
+                        "channel": v.get("channel", "Unknown"),
                         "url": self._get_resource_url(v),
-                        "type": v.get("type", "video"),
+                        "type": v.get("type") or "video",
                         "duration": v.get("duration", ""),
-                        "view_count": v.get("view_count", 0),
+                        "view_count": v.get("view_count") or 0,
                         "video_count": v.get("video_count", 0) if v.get("type") == "playlist" else None,
                         "relevance_score": v.get("relevance_score", 0),
                         "composite_score": v.get("composite_score", 0),
@@ -188,7 +192,7 @@ class ExportSystem:
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Video Recommendations: {topic}</title>
+    <title>Video Recommendations: {html.escape(topic)}</title>
     <style>
         body {{ font-family: Arial, sans-serif; margin: 40px; background-color: #f5f5f5; }}
         .container {{ max-width: 1200px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }}
@@ -209,7 +213,7 @@ class ExportSystem:
 </head>
 <body>
     <div class="container">
-        <h1>Video Recommendations for: {topic}</h1>
+        <h1>Video Recommendations for: {html.escape(topic)}</h1>
         <div class="stats">
             <div class="stat">
                 <strong>{len(videos)}</strong><br>Total Videos
@@ -231,18 +235,18 @@ class ExportSystem:
                     
                     f.write(f"""
         <div class="video-card">
-            <div class="video-title">{i}. {type_indicator} {video['title']}</div>
-            <div class="video-meta"><strong>Channel:</strong> {video['channel']}</div>
-            <div class="video-meta"><strong>URL:</strong> <a href="{self._get_resource_url(video)}" target="_blank">{'View Playlist' if resource_type == 'playlist' else 'Watch Video'} on YouTube</a></div>""")
+            <div class="video-title">{i}. {type_indicator} {html.escape(video.get('title', 'Untitled'))}</div>
+            <div class="video-meta"><strong>Channel:</strong> {html.escape(video.get('channel', 'Unknown'))}</div>
+            <div class="video-meta"><strong>URL:</strong> <a href="{html.escape(self._get_resource_url(video), quote=True)}" target="_blank">{'View Playlist' if resource_type == 'playlist' else 'Watch Video'} on YouTube</a></div>""")
                     
                     if resource_type == 'playlist':
                         f.write(f"""
-            <div class="video-meta"><strong>Videos:</strong> {video.get('video_count', 0)}</div>
-            <div class="video-meta"><strong>Total Views:</strong> {video.get('total_views', 0):,}</div>""")
+            <div class="video-meta"><strong>Videos:</strong> {video.get('video_count') or 0}</div>
+            <div class="video-meta"><strong>Total Views:</strong> {(video.get('total_views') or 0):,}</div>""")
                     else:
                         f.write(f"""
-            <div class="video-meta"><strong>Duration:</strong> {video.get('duration', 'Unknown')}</div>
-            <div class="video-meta"><strong>Views:</strong> {video.get('view_count', 0):,}</div>""")
+            <div class="video-meta"><strong>Duration:</strong> {html.escape(str(video.get('duration') or 'Unknown'))}</div>
+            <div class="video-meta"><strong>Views:</strong> {(video.get('view_count') or 0):,}</div>""")
                     
                     f.write(f"""
             <div class="video-meta">
@@ -257,7 +261,7 @@ class ExportSystem:
                     
                     if video.get('description'):
                         desc = video['description'][:400] + "..." if len(video['description']) > 400 else video['description']
-                        f.write(f'            <div class="description">{desc}</div>\n')
+                        f.write(f'            <div class="description">{html.escape(desc)}</div>\n')
                     
                     f.write("        </div>\n")
                 
@@ -279,11 +283,14 @@ class ExportSystem:
         os.makedirs('exports', exist_ok=True)
         
         if not filename:
+            ext = 'md' if format_type == 'markdown' else format_type
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            filename = os.path.join('exports', f"syllabo_comprehensive_{timestamp}.{format_type}")
+            filename = os.path.join('exports', f"syllabo_comprehensive_{timestamp}.{ext}")
         elif not os.path.dirname(filename):
             # If filename has no directory part, put it in exports
             filename = os.path.join('exports', filename)
+        else:
+            os.makedirs(os.path.dirname(filename), exist_ok=True)
         
         if format_type == 'json':
             return self._export_all_topics_json(topics_videos, filename)
@@ -338,14 +345,14 @@ class ExportSystem:
                         continue
                     
                     for i, video in enumerate(videos, 1):
-                        resource_type = video.get('type', 'video')
+                        resource_type = video.get('type') or 'video'
                         title = video.get('title', 'Untitled')
                         channel = video.get('channel', 'Unknown')
                         url = self._get_resource_url(video)
                         duration = video.get('duration', 'Unknown')
                         views = f"{video.get('view_count', 0):,}" if video.get('view_count') is not None else 'Unknown'
-                        relevance = video.get('relevance_score', 0)
-                        overall = video.get('overall_score', 0)
+                        relevance = video.get('relevance_score', 0) or 0
+                        overall = video.get('overall_score', video.get('composite_score', 0)) or 0
                         
                         f.write(f"### {i}. {title}\n\n")
                         f.write(f"- **Type:** {resource_type.capitalize()}\n")
@@ -356,8 +363,8 @@ class ExportSystem:
                             f.write(f"- **Duration:** {duration}\n")
                             f.write(f"- **Views:** {views}\n")
                         else:  # playlist
-                            f.write(f"- **Videos:** {video.get('video_count', 0)}\n")
-                            f.write(f"- **Total Views:** {video.get('total_views', 0):,}\n")
+                            f.write(f"- **Videos:** {video.get('video_count') or 0}\n")
+                            f.write(f"- **Total Views:** {(video.get('total_views') or 0):,}\n")
                         
                         f.write(f"- **Relevance Score:** {relevance:.1f}/10\n")
                         f.write(f"- **Overall Score:** {overall:.1f}/10\n")
@@ -395,12 +402,12 @@ class ExportSystem:
                             'title': video.get('title', 'Untitled'),
                             'channel': video.get('channel', 'Unknown'),
                             'url': self._get_resource_url(video),
-                            'type': video.get('type', 'video'),
+                            'type': video.get('type') or 'video',
                             'duration': video.get('duration', ''),
-                            'view_count': video.get('view_count', 0),
+                            'view_count': video.get('view_count') or 0,
                             'video_count': video.get('video_count', 0) if video.get('type') == 'playlist' else '',
-                            'relevance_score': video.get('relevance_score', 0),
-                            'overall_score': video.get('overall_score', 0),
+                            'relevance_score': video.get('relevance_score', 0) or 0,
+                            'overall_score': video.get('overall_score', video.get('composite_score', 0)) or 0,
                             'description': video.get('description', '')[:200] + '...' if len(video.get('description', '')) > 200 else video.get('description', '')
                         })
             
@@ -453,18 +460,18 @@ class ExportSystem:
                 
                 # Write each topic section
                 for topic_name, videos in topics_videos.items():
-                    f.write(f"""        <h2>{topic_name}</h2>""")
+                    f.write(f"""        <h2>{html.escape(topic_name)}</h2>""")
                     
                     if not videos:
                         f.write("""        <p>No resources found for this topic.</p>""")
                         continue
                     
                     for i, video in enumerate(videos, 1):
-                        resource_type = video.get('type', 'video')
-                        title = video.get('title', 'Untitled')
-                        channel = video.get('channel', 'Unknown')
-                        url = self._get_resource_url(video)
-                        score = video.get('overall_score', 0)
+                        resource_type = video.get('type') or 'video'
+                        title = html.escape(video.get('title', 'Untitled'))
+                        channel = html.escape(video.get('channel', 'Unknown'))
+                        url = html.escape(self._get_resource_url(video), quote=True)
+                        score = video.get('overall_score', video.get('composite_score', 0)) or 0
                         score_class = 'high-score' if score >= 7 else 'medium-score' if score >= 5 else 'low-score'
                         
                         f.write(f"""
@@ -476,24 +483,24 @@ class ExportSystem:
                         
                         if resource_type == 'playlist':
                             f.write(f"""
-            <div class="resource-meta"><strong>Videos:</strong> {video.get('video_count', 0)}</div>
-            <div class="resource-meta"><strong>Total Views:</strong> {video.get('total_views', 0):,}</div>""")
+            <div class="resource-meta"><strong>Videos:</strong> {video.get('video_count') or 0}</div>
+            <div class="resource-meta"><strong>Total Views:</strong> {(video.get('total_views') or 0):,}</div>""")
                         else:  # video
                             f.write(f"""
-            <div class="resource-meta"><strong>Duration:</strong> {video.get('duration', 'Unknown')}</div>
-            <div class="resource-meta"><strong>Views:</strong> {video.get('view_count', 0):,}</div>""")
+            <div class="resource-meta"><strong>Duration:</strong> {html.escape(str(video.get('duration') or 'Unknown'))}</div>
+            <div class="resource-meta"><strong>Views:</strong> {(video.get('view_count') or 0):,}</div>""")
                         
                         f.write(f"""
             <div class="resource-meta">
                 <strong>Scores:</strong> 
-                <span class="score">Relevance: {video.get('relevance_score', 0):.1f}/10</span>
+                <span class="score">Relevance: {(video.get('relevance_score', 0) or 0):.1f}/10</span>
                 <span class="score {score_class}">Overall: {score:.1f}/10</span>
             </div>""")
                         
                         if video.get('description'):
                             desc = video['description'][:400] + "..." if len(video['description']) > 400 else video['description']
                             f.write(f"""
-            <div class="description">{desc}</div>""")
+            <div class="description">{html.escape(desc)}</div>""")
                         
                         f.write("""
         </div>""")
@@ -525,12 +532,12 @@ class ExportSystem:
                 "resource_count": len(videos),
                 "resources": [
                     {
-                        "title": v["title"],
-                        "channel": v["channel"],
+                        "title": v.get("title", "Untitled"),
+                        "channel": v.get("channel", "Unknown"),
                         "url": self._get_resource_url(v),
-                        "type": v.get("type", "video"),
+                        "type": v.get("type") or "video",
                         "duration": v.get("duration", ""),
-                        "view_count": v.get("view_count", 0),
+                        "view_count": v.get("view_count") or 0,
                         "video_count": v.get("video_count", 0) if v.get("type") == "playlist" else None,
                         "relevance_score": v.get("relevance_score", 0),
                         "composite_score": v.get("composite_score", 0)
@@ -550,22 +557,24 @@ class ExportSystem:
     
     def export_analysis(self, analysis_data: Dict, format_type: str) -> str:
         """Export analysis data to specified format"""
+        os.makedirs('exports', exist_ok=True)
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        filename = f"analysis_export_{timestamp}.{format_type}"
+        ext = 'md' if format_type == 'markdown' else format_type
+        filename = os.path.join('exports', f"analysis_export_{timestamp}.{ext}")
         
         if format_type == 'json':
-            with open(f"exports/{filename}", 'w') as f:
-                json.dump(analysis_data, f, indent=2)
+            with open(filename, 'w', encoding='utf-8') as f:
+                json.dump(analysis_data, f, indent=2, ensure_ascii=False)
         elif format_type == 'csv':
             # Convert analysis data to CSV format
-            with open(f"exports/{filename}", 'w', newline='') as f:
+            with open(filename, 'w', newline='', encoding='utf-8') as f:
                 writer = csv.writer(f)
                 writer.writerow(['Type', 'Title', 'Content'])
                 writer.writerow(['Syllabus', analysis_data.get('syllabus', {}).get('title', ''), 
                                analysis_data.get('syllabus', {}).get('content', '')[:100] + '...'])
                 for topic in analysis_data.get('topics', []):
                     writer.writerow(['Topic', topic.get('name', ''), topic.get('subtopics', '')])
-        elif format_type == 'markdown':
+        elif format_type in ('markdown', 'md'):
             content = f"# Analysis Export\n\n"
             content += f"## Syllabus: {analysis_data.get('syllabus', {}).get('title', 'Unknown')}\n\n"
             content += f"### Topics:\n"
@@ -574,7 +583,7 @@ class ExportSystem:
                 if topic.get('subtopics'):
                     content += f"  - Subtopics: {topic.get('subtopics')}\n"
             
-            with open(f"exports/{filename}", 'w') as f:
+            with open(filename, 'w', encoding='utf-8') as f:
                 f.write(content)
         else:
             raise ValueError(f"Unsupported format: {format_type}")

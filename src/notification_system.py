@@ -1,4 +1,5 @@
-import os
+import shutil
+import subprocess
 import platform
 
 class NotificationSystem:
@@ -18,9 +19,9 @@ class NotificationSystem:
                     import win10toast
                 return True
             elif self.system == "darwin":  # macOS
-                return os.system("which osascript > /dev/null 2>&1") == 0
+                return shutil.which("osascript") is not None
             elif self.system == "linux":
-                return os.system("which notify-send > /dev/null 2>&1") == 0
+                return shutil.which("notify-send") is not None
             else:
                 return False
         except ImportError:
@@ -62,8 +63,8 @@ class NotificationSystem:
             )
             return True
         except ImportError:
-            # Fallback to basic Windows notification
-            os.system(f'msg * "{title}: {message}"')
+            subprocess.run(["msg", "*", f"{title}: {message}"], check=False,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return True
         except Exception:
             return False
@@ -71,10 +72,11 @@ class NotificationSystem:
     def _send_macos_notification(self, title: str, message: str) -> bool:
         """Send notification on macOS"""
         try:
-            script = f'''
-            display notification "{message}" with title "{title}"
-            '''
-            os.system(f"osascript -e '{script}'")
+            safe_msg = message.replace("\\", "\\\\").replace('"', '\\"')
+            safe_title = title.replace("\\", "\\\\").replace('"', '\\"')
+            script = f'display notification "{safe_msg}" with title "{safe_title}"'
+            subprocess.run(["osascript", "-e", script], check=False,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return True
         except Exception:
             return False
@@ -82,8 +84,9 @@ class NotificationSystem:
     def _send_linux_notification(self, title: str, message: str, duration: int) -> bool:
         """Send notification on Linux"""
         try:
-            duration_ms = duration * 1000
-            os.system(f'notify-send "{title}" "{message}" -t {duration_ms}')
+            duration_ms = str(int(duration) * 1000)
+            subprocess.run(["notify-send", title, message, "-t", duration_ms], check=False,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return True
         except Exception:
             return False

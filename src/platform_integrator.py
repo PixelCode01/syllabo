@@ -17,9 +17,11 @@ class PlatformIntegrator:
     
     async def search_coursera(self, topic: str, max_results: int = 5) -> List[Dict]:
         """Coursera courses for a topic, from its search page or a short built-in list."""
+        if max_results <= 0:
+            return []
         try:
             # Try web scraping first, then fallback to database
-            search_url = f"https://www.coursera.org/search?query={topic.replace(' ', '%20')}"
+            search_url = f"https://www.coursera.org/search?query={quote_plus(topic)}"
             response = self.session.get(search_url, timeout=10)
             soup = BeautifulSoup(response.content, 'html.parser')
             
@@ -32,13 +34,16 @@ class PlatformIntegrator:
                 rating_elem = card.find('span', class_='cds-CommonCard-ratings')
                 
                 if title_elem:
+                    link = card.find('a', href=True)
+                    href = link['href'] if link else ''
+                    url = href if href.startswith('http') else (f"https://www.coursera.org{href}" if href else '')
                     course = {
                         'platform': 'Coursera',
                         'title': title_elem.get_text(strip=True),
                         'provider': provider_elem.get_text(strip=True) if provider_elem else 'Unknown',
                         'rating': rating_elem.get_text(strip=True) if rating_elem else 'N/A',
                         'type': 'course',
-                        'url': f"https://www.coursera.org{card.find('a')['href']}" if card.find('a') else '',
+                        'url': url,
                         'free': 'audit' in card.get_text().lower()
                     }
                     courses.append(course)
@@ -151,6 +156,8 @@ class PlatformIntegrator:
         Khan Academy has no public search API, so this is a search link rather
         than specific courses (it used to look like a course with a made-up rating).
         """
+        if max_results <= 0:
+            return []
         return [{
             'platform': 'Khan Academy',
             'title': f'Search Khan Academy for "{topic}"',
@@ -162,6 +169,8 @@ class PlatformIntegrator:
 
     async def search_edx(self, topic: str, max_results: int = 5) -> List[Dict]:
         """Search edX courses"""
+        if max_results <= 0:
+            return []
         try:
             search_url = f"https://www.edx.org/search?q={quote_plus(topic)}"
             response = self.session.get(search_url, timeout=10)
@@ -175,12 +184,15 @@ class PlatformIntegrator:
                 provider_elem = card.find('span', class_='partner-name')
                 
                 if title_elem:
+                    link = card.find('a', href=True)
+                    href = link['href'] if link else ''
+                    url = href if href.startswith('http') else (f"https://www.edx.org{href}" if href else '')
                     course = {
                         'platform': 'edX',
                         'title': title_elem.get_text(strip=True),
                         'provider': provider_elem.get_text(strip=True) if provider_elem else 'Unknown',
                         'type': 'course',
-                        'url': card.find('a')['href'] if card.find('a') else '',
+                        'url': url,
                         'free': 'free' in card.get_text().lower()
                     }
                     courses.append(course)

@@ -8,7 +8,7 @@ from .logger import SyllaboLogger
 
 class AIClient:
     def __init__(self):
-        self.gemini_key = os.getenv('GEMINI_API_KEY')
+        self.gemini_key = (os.getenv('GEMINI_API_KEY') or '').strip() or None
         self.use_gemini = bool(self.gemini_key and self.gemini_key != "your_gemini_api_key_here_optional")
         self._initialize_services()
     
@@ -50,7 +50,7 @@ class AIClient:
         from dotenv import load_dotenv
         load_dotenv(override=True)
         
-        self.gemini_key = os.getenv('GEMINI_API_KEY')
+        self.gemini_key = (os.getenv('GEMINI_API_KEY') or '').strip() or None
         self.use_gemini = bool(self.gemini_key and self.gemini_key != "your_gemini_api_key_here_optional")
         
         if self.use_gemini:
@@ -285,19 +285,22 @@ class AIClient:
         
         detected_topics = []
         
+        def has_term(term: str, text: str) -> bool:
+            return bool(re.search(rf'(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])', text))
+
         # Analyze each concept cluster
         for cluster_name, cluster_data in concept_clusters.items():
             cluster_score = 0
             matched_keywords = []
             
             for keyword in cluster_data['keywords']:
-                if keyword in expanded_content:
+                if has_term(keyword, expanded_content):
                     cluster_score += 3 if len(keyword.split()) > 1 else 2
                     matched_keywords.append(keyword)
             
             # Check for context words that might indicate this cluster
             for context_word in cluster_data['context_words']:
-                if context_word in expanded_content:
+                if has_term(context_word, expanded_content):
                     cluster_score += 1
             
             # Special handling for combined concepts (like "python oop")
@@ -305,7 +308,7 @@ class AIClient:
                 # Check if any programming language is mentioned with OOP concepts
                 prog_langs = ['python', 'java', 'javascript', 'c++', 'c#']
                 for lang in prog_langs:
-                    if lang in content and any(oop_word in expanded_content for oop_word in ['object oriented programming', 'classes', 'objects']):
+                    if has_term(lang, content) and any(has_term(oop_word, expanded_content) for oop_word in ['object oriented programming', 'classes', 'objects']):
                         cluster_score += 5
                         matched_keywords.append(f"{lang} object oriented programming")
                         break
@@ -327,10 +330,10 @@ class AIClient:
     
     def _generate_topic_name(self, cluster_name: str, matched_keywords: List[str], content: str) -> str:
         """Generate appropriate topic name based on context"""
-        # Special cases for combined concepts
-        if 'python' in content and any('object oriented' in kw for kw in matched_keywords):
+        import re
+        if re.search(r'\bpython\b', content) and any('object oriented' in kw for kw in matched_keywords):
             return "Python Object-Oriented Programming"
-        elif 'java' in content and any('object oriented' in kw for kw in matched_keywords):
+        elif re.search(r'\bjava\b', content) and any('object oriented' in kw for kw in matched_keywords):
             return "Java Object-Oriented Programming"
         
         # Map cluster names to readable topic names
@@ -347,9 +350,10 @@ class AIClient:
     
     def _detect_primary_language(self, content: str) -> str:
         """Detect the primary programming language mentioned"""
+        import re
         languages = ['python', 'java', 'javascript', 'c++', 'c#', 'ruby', 'php', 'go', 'rust']
         for lang in languages:
-            if lang in content:
+            if re.search(rf'(?<![a-z0-9]){re.escape(lang)}(?![a-z0-9])', content):
                 return f"{lang.title()} Programming"
         return "Programming Fundamentals"
     

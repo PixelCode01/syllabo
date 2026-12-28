@@ -34,7 +34,7 @@ class YouTubeClient:
                 encoded_query = quote_plus(search_query)
                 search_url = f"https://www.youtube.com/results?search_query={encoded_query}&sp=EgIQAQ%253D%253D"  # Filter for videos only
                 
-                response = self.session.get(search_url)
+                response = self.session.get(search_url, timeout=15)
                 response.raise_for_status()
                 
                 videos = self._extract_videos_from_search(response.text, max_results)
@@ -69,7 +69,7 @@ class YouTubeClient:
             encoded_query = quote_plus(search_query)
             search_url = f"https://www.youtube.com/results?search_query={encoded_query}&sp=EgIQAw%253D%253D"  # Filter for playlists
             
-            response = self.session.get(search_url)
+            response = self.session.get(search_url, timeout=15)
             response.raise_for_status()
             
             playlists = self._extract_playlists_from_search(response.text, max_results)
@@ -113,10 +113,11 @@ class YouTubeClient:
                         if not video_id:
                             continue
                         
-                        title = video_data.get('title', {}).get('runs', [{}])[0].get('text', 'Unknown Title')
+                        title_runs = video_data.get('title', {}).get('runs') or [{}]
+                        title = title_runs[0].get('text', 'Unknown Title')
                         
-                        channel_info = video_data.get('ownerText', {}).get('runs', [{}])[0]
-                        channel = channel_info.get('text', 'Unknown Channel')
+                        owner_runs = video_data.get('ownerText', {}).get('runs') or [{}]
+                        channel = owner_runs[0].get('text', 'Unknown Channel')
                         
                         description_snippets = video_data.get('detailedMetadataSnippets', [])
                         description = ''
@@ -156,7 +157,7 @@ class YouTubeClient:
         """Get additional video details by scraping the video page"""
         try:
             video_url = f"https://www.youtube.com/watch?v={video_id}"
-            response = self.session.get(video_url)
+            response = self.session.get(video_url, timeout=15)
             response.raise_for_status()
             
             # Extract view count and other details
@@ -220,7 +221,7 @@ class YouTubeClient:
         """Get video comments by scraping (limited functionality)"""
         try:
             video_url = f"https://www.youtube.com/watch?v={video_id}"
-            response = self.session.get(video_url)
+            response = self.session.get(video_url, timeout=15)
             response.raise_for_status()
             
             # Extract comments from the page (this is limited due to dynamic loading)
@@ -298,7 +299,8 @@ class YouTubeClient:
             
             for seen_title in seen_titles:
                 seen_words = set(seen_title.split())
-                if len(title_words.intersection(seen_words)) / len(title_words.union(seen_words)) > 0.8:
+                union = title_words.union(seen_words)
+                if union and len(title_words.intersection(seen_words)) / len(union) > 0.8:
                     is_duplicate = True
                     break
             
@@ -419,8 +421,8 @@ class YouTubeClient:
                         
                         title = playlist_data.get('title', {}).get('simpleText', 'Unknown Playlist')
                         
-                        channel_info = playlist_data.get('shortBylineText', {}).get('runs', [{}])[0]
-                        channel = channel_info.get('text', 'Unknown Channel')
+                        channel_runs = playlist_data.get('shortBylineText', {}).get('runs') or [{}]
+                        channel = channel_runs[0].get('text', 'Unknown Channel')
                         
                         video_count_text = playlist_data.get('videoCountText', {}).get('simpleText', '0 videos')
                         video_count = 0
@@ -455,7 +457,7 @@ class YouTubeClient:
         """Get additional playlist details by scraping the playlist page"""
         try:
             playlist_url = f"https://www.youtube.com/playlist?list={playlist_id}"
-            response = self.session.get(playlist_url)
+            response = self.session.get(playlist_url, timeout=15)
             response.raise_for_status()
             
             # Extract view count and other details

@@ -67,6 +67,8 @@ class PodcastIntegrator:
 
     def search_podcasts(self, topic: str, max_results: int = 5) -> List[Dict]:
         """Podcast episodes about a topic. Returns [] if the request fails."""
+        if max_results < 1:
+            return []
         try:
             response = self.session.get(
                 ITUNES_SEARCH_URL,

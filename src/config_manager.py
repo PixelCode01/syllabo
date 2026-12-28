@@ -47,11 +47,14 @@ class ConfigManager:
             
             self.console.print(options_table)
             
-            choice = Prompt.ask(
-                "[bright_yellow]Select an option[/bright_yellow]",
-                choices=["0", "1", "2", "3", "4", "5", "6"],
-                default="1"
-            )
+            try:
+                choice = Prompt.ask(
+                    "[bright_yellow]Select an option[/bright_yellow]",
+                    choices=["0", "1", "2", "3", "4", "5", "6"],
+                    default="1"
+                )
+            except (KeyboardInterrupt, EOFError):
+                break
             
             if choice == "0":
                 break
@@ -88,7 +91,7 @@ class ConfigManager:
             "YouTube Data API",
             youtube_status,
             youtube_preview,
-            "Required for video search and analysis"
+            "Optional: video search and analysis"
         )
         
         # Gemini API
@@ -193,7 +196,7 @@ class ConfigManager:
         
         # Option to skip
         if Confirm.ask("[bright_yellow]Do you want to skip Gemini API configuration? (the app will use offline text analysis)[/bright_yellow]"):
-            self.console.print("[dim]Skipping Gemini API configuration. Free AI services will be used.[/dim]")
+            self.console.print("[dim]Skipping Gemini API configuration. Offline text analysis will be used.[/dim]")
             return
         
         while True:
@@ -353,6 +356,8 @@ GEMINI_API_KEY=your_gemini_api_key_here_optional"""
                     break
             
             if not key_found:
+                if lines and not lines[-1].endswith('\n'):
+                    lines[-1] += '\n'
                 lines.append(f"{key}={value}\n")
             
             # Write back to file
@@ -429,8 +434,7 @@ GEMINI_API_KEY=your_gemini_api_key_here_optional"""
         try:
             import requests
             
-            # Test with a simple API call
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key={api_key}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key={api_key}"
             
             data = {
                 "contents": [{

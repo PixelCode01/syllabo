@@ -67,7 +67,7 @@ class SetupManager:
             
             return True
             
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, EOFError):
             self.console.print("\n[yellow]Setup cancelled by user[/yellow]")
             return False
         except Exception as e:
@@ -101,10 +101,10 @@ class SetupManager:
             env_example = Path(".env.example")
             if env_example.exists():
                 # Copy .env.example to .env
-                with open(env_example, 'r') as src:
+                with open(env_example, 'r', encoding='utf-8') as src:
                     content = src.read()
                 
-                with open(self.env_file, 'w') as dst:
+                with open(self.env_file, 'w', encoding='utf-8') as dst:
                     dst.write(content)
                 
                 self.console.print("[green]✅ Created .env configuration file[/green]")
@@ -112,7 +112,7 @@ class SetupManager:
                 basic_env = """GEMINI_API_KEY=your_gemini_api_key_here_optional
 YOUTUBE_API_KEY=your_youtube_api_key_here
 """
-                with open(self.env_file, 'w') as f:
+                with open(self.env_file, 'w', encoding='utf-8') as f:
                     f.write(basic_env)
                 
                 self.console.print("[green]✅ Created basic .env configuration file[/green]")
@@ -216,7 +216,7 @@ Syllabo will use its offline text analysis, which is less accurate.[/dim]""",
             # Use requests instead of aiohttp for simplicity
             import requests
             
-            url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
+            url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent"
             
             headers = {
                 'Content-Type': 'application/json',
@@ -254,10 +254,10 @@ Syllabo will use its offline text analysis, which is less accurate.[/dim]""",
             # Read current .env content
             env_content = ""
             if self.env_file.exists():
-                with open(self.env_file, 'r') as f:
+                with open(self.env_file, 'r', encoding='utf-8') as f:
                     env_content = f.read()
             
-            lines = env_content.split('\n')
+            lines = env_content.splitlines()
             updated = False
             
             for i, line in enumerate(lines):
@@ -270,8 +270,8 @@ Syllabo will use its offline text analysis, which is less accurate.[/dim]""",
                 lines.append(f'GEMINI_API_KEY={api_key}')
             
             # Write back to file
-            with open(self.env_file, 'w') as f:
-                f.write('\n'.join(lines))
+            with open(self.env_file, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(lines) + '\n')
             
             self.logger.info("Gemini API key saved to .env file")
             

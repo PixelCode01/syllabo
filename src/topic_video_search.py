@@ -71,7 +71,7 @@ class TopicVideoSearch:
         additional_topics = self._generate_additional_searches(syllabus_text)
         topics.extend(additional_topics)
         
-        return list(set(topics))  # Remove duplicates
+        return list(dict.fromkeys(topics))  # Remove duplicates, keep order
     
     def _clean_topic_name(self, topic: str) -> str:
         """Clean and normalize topic names for better search"""
@@ -134,23 +134,18 @@ class TopicVideoSearch:
     
     def _generate_search_variations(self, topic: str) -> List[str]:
         """Generate different search query variations for better coverage"""
-        variations = [topic]
-        
-        educational_contexts = [
+        variations = [
+            topic,
             f"{topic} tutorial",
             f"{topic} explained",
-            f"{topic} calculus",
-            f"{topic} mathematics",
-            f"{topic} engineering math"
         ]
-        
-        variations.extend(educational_contexts)
         
         if any(word in topic.lower() for word in ['theorem', 'rule', 'law']):
             variations.append(f"{topic} proof")
             variations.append(f"{topic} examples")
         
-        if any(word in topic.lower() for word in ['differentiation', 'derivative']):
+        if any(word in topic.lower() for word in ['differentiation', 'derivative', 'calculus']):
+            variations.append(f"{topic} calculus")
             variations.append(f"{topic} problems")
             variations.append(f"{topic} solved examples")
         
@@ -192,9 +187,9 @@ class TopicVideoSearch:
         for channel, videos in channel_groups.items():
             # Sort videos by quality indicators
             sorted_videos = sorted(videos, key=lambda v: (
-                v.get('view_count', 0),
+                v.get('view_count') or 0,
                 -len(v.get('title', '')),  # Prefer shorter, more focused titles
-                v.get('like_count', 0)
+                v.get('like_count') or 0
             ), reverse=True)
             
             # Take top 2 videos per channel to maintain diversity
@@ -203,8 +198,8 @@ class TopicVideoSearch:
         
         # Sort all selected videos by overall quality
         return sorted(selected, key=lambda v: (
-            v.get('view_count', 0) * 0.4 +
-            v.get('like_count', 0) * 0.3 +
+            (v.get('view_count') or 0) * 0.4 +
+            (v.get('like_count') or 0) * 0.3 +
             len(v.get('description', '')) * 0.1 +
             (1000000 if 'tutorial' in v.get('title', '').lower() else 0) * 0.2
         ), reverse=True)

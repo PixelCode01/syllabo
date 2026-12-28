@@ -4,6 +4,7 @@ Resource Manager - Provides direct links and persistent storage
 Addresses user feedback about linking and saving resources
 """
 
+import html
 import json
 import csv
 from datetime import datetime
@@ -140,7 +141,7 @@ class ResourceManager:
                     f.write(f"{i}. {video.get('title', 'Unknown Title')}\n")
                     f.write(f"   Channel: {video.get('channel', 'Unknown')}\n")
                     f.write(f"   Duration: {video.get('duration', 'Unknown')}\n")
-                    f.write(f"   Views: {video.get('view_count', 0):,}\n")
+                    f.write(f"   Views: {(video.get('view_count') or 0):,}\n")
                     if 'direct_link' in video:
                         f.write(f"   🔗 DIRECT LINK: {video['direct_link']}\n")
                     if video.get('description'):
@@ -155,8 +156,8 @@ class ResourceManager:
                 for i, playlist in enumerate(resources['playlists'], 1):
                     f.write(f"{i}. {playlist.get('title', 'Unknown Playlist')}\n")
                     f.write(f"   Channel: {playlist.get('channel', 'Unknown')}\n")
-                    f.write(f"   Videos: {playlist.get('video_count', 0)} videos\n")
-                    f.write(f"   Total Views: {playlist.get('total_views', 0):,}\n")
+                    f.write(f"   Videos: {playlist.get('video_count') or 0} videos\n")
+                    f.write(f"   Total Views: {(playlist.get('total_views') or 0):,}\n")
                     if 'direct_link' in playlist:
                         f.write(f"   🔗 DIRECT LINK: {playlist['direct_link']}\n")
                     f.write("\n")
@@ -169,7 +170,7 @@ class ResourceManager:
                     f.write(f"{i}. {book.get('title', 'Unknown Title')}\n")
                     f.write(f"   Author: {book.get('author', 'Unknown')}\n")
                     f.write(f"   Price: {book.get('price', 'Check price')}\n")
-                    f.write(f"   Type: {book.get('type', 'Unknown').title()}\n")
+                    f.write(f"   Type: {(book.get('type') or 'Unknown').title()}\n")
                     
                     if 'amazon_search' in book:
                         f.write(f"   🛒 Amazon: {book['amazon_search']}\n")
@@ -185,7 +186,7 @@ class ResourceManager:
                     f.write(f"{i}. {course.get('title', 'Unknown Course')}\n")
                     f.write(f"   Platform: {course.get('platform', 'Unknown')}\n")
                     f.write(f"   Price: {course.get('price', 'Check platform')}\n")
-                    f.write(f"   Type: {course.get('type', 'Unknown').title()}\n")
+                    f.write(f"   Type: {(course.get('type') or 'Unknown').title()}\n")
                     
                     if 'platform_search' in course:
                         f.write(f"   🔗 Platform Link: {course['platform_search']}\n")
@@ -280,13 +281,14 @@ class ResourceManager:
     
     def _save_as_html(self, file_path: Path, topic: str, resources: Dict):
         """Save resources as HTML with clickable links"""
+        safe_topic = html.escape(topic)
         html_content = f"""
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Learning Resources: {topic}</title>
+    <title>Learning Resources: {safe_topic}</title>
     <style>
         body {{ font-family: Arial, sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; }}
         .header {{ background: #2c3e50; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }}
@@ -304,7 +306,7 @@ class ResourceManager:
 </head>
 <body>
     <div class="header">
-        <h1>Learning Resources: {topic}</h1>
+        <h1>Learning Resources: {safe_topic}</h1>
         <p>Generated on {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</p>
     </div>
 """
@@ -318,12 +320,12 @@ class ResourceManager:
             for video in resources['videos']:
                 html_content += f"""
         <div class="resource-card video">
-            <h3>{video.get('title', 'Unknown Title')}</h3>
+            <h3>{html.escape(video.get('title', 'Unknown Title'))}</h3>
             <div class="stats">
-                {video.get('channel', 'Unknown')} • {video.get('duration', 'Unknown')} • 👁️ {video.get('view_count', 0):,} views
+                {html.escape(video.get('channel', 'Unknown'))} • {html.escape(str(video.get('duration') or 'Unknown'))} • 👁️ {(video.get('view_count') or 0):,} views
             </div>
-            <p>{video.get('description', 'No description available')[:200]}...</p>
-            <a href="{video.get('direct_link', '#')}" class="link-button" target="_blank">▶️ Watch Video</a>
+            <p>{html.escape((video.get('description') or 'No description available')[:200])}...</p>
+            <a href="{html.escape(video.get('direct_link', '#'), quote=True)}" class="link-button" target="_blank">▶️ Watch Video</a>
         </div>
 """
             html_content += "    </div>\n"
@@ -337,12 +339,12 @@ class ResourceManager:
             for playlist in resources['playlists']:
                 html_content += f"""
         <div class="resource-card playlist">
-            <h3>{playlist.get('title', 'Unknown Playlist')}</h3>
+            <h3>{html.escape(playlist.get('title', 'Unknown Playlist'))}</h3>
             <div class="stats">
-                {playlist.get('channel', 'Unknown')} • 📹 {playlist.get('video_count', 0)} videos • 👁️ {playlist.get('total_views', 0):,} total views
+                {html.escape(playlist.get('channel', 'Unknown'))} • 📹 {playlist.get('video_count') or 0} videos • 👁️ {(playlist.get('total_views') or 0):,} total views
             </div>
-            <p>{playlist.get('description', 'No description available')}</p>
-            <a href="{playlist.get('direct_link', '#')}" class="link-button" target="_blank">View Playlist</a>
+            <p>{html.escape(playlist.get('description') or 'No description available')}</p>
+            <a href="{html.escape(playlist.get('direct_link', '#'), quote=True)}" class="link-button" target="_blank">View Playlist</a>
         </div>
 """
             html_content += "    </div>\n"
@@ -356,13 +358,13 @@ class ResourceManager:
             for book in resources['books']:
                 html_content += f"""
         <div class="resource-card book">
-            <h3>{book.get('title', 'Unknown Title')}</h3>
+            <h3>{html.escape(book.get('title', 'Unknown Title'))}</h3>
             <div class="stats">
-                ✍️ {book.get('author', 'Unknown')} • 💰 {book.get('price', 'Check price')} • {book.get('type', 'Unknown').title()}
+                ✍️ {html.escape(book.get('author', 'Unknown'))} • 💰 {html.escape(str(book.get('price', 'Check price')))} • {html.escape((book.get('type') or 'Unknown').title())}
             </div>
-            <p>Topics: {', '.join(book.get('topics', []))}</p>
-            <a href="{book.get('amazon_search', '#')}" class="link-button" target="_blank">🛒 Amazon</a>
-            <a href="{book.get('google_books', '#')}" class="link-button" target="_blank">Google Books</a>
+            <p>Topics: {html.escape(', '.join(book.get('topics', [])))}</p>
+            <a href="{html.escape(book.get('amazon_search', '#'), quote=True)}" class="link-button" target="_blank">🛒 Amazon</a>
+            <a href="{html.escape(book.get('google_books', '#'), quote=True)}" class="link-button" target="_blank">Google Books</a>
         </div>
 """
             html_content += "    </div>\n"
@@ -376,12 +378,12 @@ class ResourceManager:
             for course in resources['courses']:
                 html_content += f"""
         <div class="resource-card course">
-            <h3>{course.get('title', 'Unknown Course')}</h3>
+            <h3>{html.escape(course.get('title', 'Unknown Course'))}</h3>
             <div class="stats">
-                🏫 {course.get('platform', 'Unknown')} • 💰 {course.get('price', 'Check platform')} • {course.get('type', 'Unknown').title()}
+                🏫 {html.escape(course.get('platform', 'Unknown'))} • 💰 {html.escape(str(course.get('price', 'Check platform')))} • {html.escape((course.get('type') or 'Unknown').title())}
             </div>
-            <p>Topics: {', '.join(course.get('topics', []))}</p>
-            <a href="{course.get('platform_search', course.get('google_search', '#'))}" class="link-button" target="_blank">🔗 Find Course</a>
+            <p>Topics: {html.escape(', '.join(course.get('topics', [])))}</p>
+            <a href="{html.escape(course.get('platform_search', course.get('google_search', '#')), quote=True)}" class="link-button" target="_blank">🔗 Find Course</a>
         </div>
 """
             html_content += "    </div>\n"

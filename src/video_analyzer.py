@@ -62,8 +62,8 @@ class VideoAnalyzer(FastVideoAnalyzer):
         
         # Analyze playlists
         analyzed_playlists = []
-        if playlists:
-            for playlist in playlists:
+        if top_playlists:
+            for playlist in top_playlists:
                 analyzed_playlist = await self._analyze_single_playlist(playlist, topic)
                 analyzed_playlists.append(analyzed_playlist)
         
@@ -780,7 +780,7 @@ Format as a simple list of subtopics."""
             for line in response.split('\n'):
                 line = line.strip()
                 if line and not line.startswith('#'):
-                    clean_topic = line.lstrip('•-*123456789. ').strip()
+                    clean_topic = re.sub(r'^(?:[•\-*]|\d+[.)])\s*', '', line).strip()
                     if clean_topic and len(clean_topic) > 3:
                         subtopics.append(clean_topic.lower())
             
@@ -930,7 +930,8 @@ Format as a simple list of subtopics."""
             recommendations.append("Watch multiple videos to get different perspectives on the topic")
         
         # Completeness recommendations
-        coverage_percentage = len(covered_subtopics) / (len(covered_subtopics) + len(missing_subtopics)) * 100
+        total_subtopics = len(covered_subtopics) + len(missing_subtopics)
+        coverage_percentage = (len(covered_subtopics) / total_subtopics * 100) if total_subtopics else 0
         if coverage_percentage < 70:
             recommendations.append("Consider supplementing with additional resources for complete understanding")
         

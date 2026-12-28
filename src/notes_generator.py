@@ -1,4 +1,5 @@
 import asyncio
+import re
 from typing import List, Dict, Optional
 from .ai_client import AIClient
 
@@ -55,27 +56,29 @@ class NotesGenerator:
     def ask_user_preferences(self) -> Dict:
         """Ask user about their preferences for notes and questions"""
         print("\nWould you like to generate study notes and questions for the videos you watch?")
-        
-        generate_notes = input("Generate study notes? (y/n, default: y): ").lower().strip()
-        generate_notes = generate_notes != 'n'
-        
-        generate_questions = input("Generate study questions? (y/n, default: y): ").lower().strip()
-        generate_questions = generate_questions != 'n'
-        
-        preferences = {
-            'generate_notes': generate_notes,
-            'generate_questions': generate_questions
-        }
-        
-        if generate_notes:
-            print("\nNote style options:")
-            print("1. Detailed - Explanations")
-            print("2. Concise - Key points only")
-            print("3. Bullet points - Quick reference format")
+        try:
+            generate_notes = input("Generate study notes? (y/n, default: y): ").lower().strip()
+            generate_notes = generate_notes != 'n'
             
-            style_choice = input("Choose note style (1-3, default: 1): ").strip()
-            style_map = {'1': 'detailed', '2': 'concise', '3': 'bullet_points'}
-            preferences['notes_style'] = style_map.get(style_choice, 'detailed')
+            generate_questions = input("Generate study questions? (y/n, default: y): ").lower().strip()
+            generate_questions = generate_questions != 'n'
+            
+            preferences = {
+                'generate_notes': generate_notes,
+                'generate_questions': generate_questions
+            }
+            
+            if generate_notes:
+                print("\nNote style options:")
+                print("1. Detailed - Explanations")
+                print("2. Concise - Key points only")
+                print("3. Bullet points - Quick reference format")
+                
+                style_choice = input("Choose note style (1-3, default: 1): ").strip()
+                style_map = {'1': 'detailed', '2': 'concise', '3': 'bullet_points'}
+                preferences['notes_style'] = style_map.get(style_choice, 'detailed')
+        except (EOFError, KeyboardInterrupt):
+            return {'generate_notes': False, 'generate_questions': False}
         
         self.set_user_preferences(preferences)
         return preferences
@@ -154,8 +157,7 @@ Format as a simple list, one note per line."""
             for line in response.split('\n'):
                 line = line.strip()
                 if line and not line.startswith('#') and len(line) > 10:
-                    # Remove bullet points and numbering
-                    clean_line = line.lstrip('•-*123456789. ')
+                    clean_line = re.sub(r'^(?:[•\-*]|\d+[.)])\s*', '', line).strip()
                     if clean_line:
                         notes.append(clean_line)
             
@@ -191,8 +193,7 @@ Format as questions, one per line."""
             for line in response.split('\n'):
                 line = line.strip()
                 if line and ('?' in line or line.lower().startswith(('what', 'how', 'why', 'when', 'where', 'which', 'explain', 'describe', 'define'))):
-                    # Clean up formatting
-                    clean_question = line.lstrip('•-*123456789. ')
+                    clean_question = re.sub(r'^(?:[•\-*]|\d+[.)])\s*', '', line).strip()
                     if not clean_question.endswith('?') and not clean_question.lower().startswith(('explain', 'describe', 'define')):
                         clean_question += '?'
                     questions.append(clean_question)
@@ -327,7 +328,7 @@ Format as a simple list."""
             for line in response.split('\n'):
                 line = line.strip()
                 if line and len(line) > 3 and not line.startswith('#'):
-                    clean_concept = line.lstrip('•-*123456789. ')
+                    clean_concept = re.sub(r'^(?:[•\-*]|\d+[.)])\s*', '', line).strip()
                     if clean_concept and len(clean_concept) < 100:
                         concepts.append(clean_concept)
             
@@ -368,7 +369,7 @@ Format as a simple list."""
         # Create summary of all videos for this topic
         video_summaries = []
         for video in videos[:5]:  # Limit to top 5 videos
-            video_summaries.append(f"- {video['title']} by {video['channel']}")
+            video_summaries.append(f"- {video.get('title', 'Untitled')} by {video.get('channel', 'Unknown')}")
         
         videos_text = "\n".join(video_summaries)
         
