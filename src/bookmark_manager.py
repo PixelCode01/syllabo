@@ -30,26 +30,34 @@ class BookmarkManager:
     def _load_bookmarks(self) -> Dict[str, Bookmark]:
         """Load bookmarks from file"""
         try:
-            with open(self.bookmarks_file, 'r') as f:
+            with open(self.bookmarks_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
+                if not isinstance(data, dict):
+                    return {}
                 return {
                     bookmark_id: Bookmark(**bookmark_data)
                     for bookmark_id, bookmark_data in data.items()
                 }
-        except FileNotFoundError:
+        except (FileNotFoundError, UnicodeDecodeError, json.JSONDecodeError, TypeError):
             return {}
     
     def _save_bookmarks(self):
         """Save bookmarks to file"""
+        directory = os.path.dirname(self.bookmarks_file)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
         data = {bookmark_id: asdict(bookmark) for bookmark_id, bookmark in self.bookmarks.items()}
-        with open(self.bookmarks_file, 'w') as f:
-            json.dump(data, f, indent=2)
+        with open(self.bookmarks_file, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
     
     def add_bookmark(self, video_id: str, video_title: str, timestamp: str,
                     note: str, topic: str, tags: List[str] = None, 
                     importance: int = 3) -> str:
         """Add a new bookmark"""
-        bookmark_id = f"bookmark_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        bookmark_id = base = f"bookmark_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        n = 2
+        while bookmark_id in self.bookmarks:
+            bookmark_id, n = f"{base}_{n}", n + 1
         timestamp_seconds = self._parse_timestamp(timestamp)
         
         bookmark = Bookmark(
@@ -71,17 +79,25 @@ class BookmarkManager:
         self.logger.info(f"Added bookmark: {video_title} at {timestamp}")
         return bookmark_id
     
+    def delete_bookmark(self, bookmark_id: str) -> bool:
+        if self.bookmarks.pop(bookmark_id, None) is None:
+            return False
+        self._save_bookmarks()
+        return True
+
     def _parse_timestamp(self, timestamp: str) -> int:
         """Convert timestamp string to seconds"""
         try:
-            parts = timestamp.split(':')
+            parts = [int(p) for p in timestamp.split(':')]
+            if any(p < 0 for p in parts):
+                return 0
             if len(parts) == 2:  # MM:SS
-                return int(parts[0]) * 60 + int(parts[1])
+                return parts[0] * 60 + parts[1]
             elif len(parts) == 3:  # HH:MM:SS
-                return int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2])
+                return parts[0] * 3600 + parts[1] * 60 + parts[2]
             else:
                 return 0
-        except ValueError:
+        except (ValueError, AttributeError):
             return 0
     
     def get_bookmarks_by_video(self, video_id: str) -> List[Bookmark]:
@@ -143,8 +159,8 @@ class BookmarkManager:
             "bookmarks": [asdict(bookmark) for bookmark in self.bookmarks.values()]
         }
         
-        with open(filename, 'w') as f:
-            json.dump(export_data, f, indent=2)
+        with open(filename, 'w', encoding='utf-8') as f:
+            json.dump(export_data, f, indent=2, ensure_ascii=False)
         
         return filename
     

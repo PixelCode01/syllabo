@@ -137,7 +137,7 @@ def test_calendar_export(engine):
     graphs = next(e for e in events if "Graphs" in e)
     assert f"DTSTART;VALUE=DATE:{today}" in heaps  # overdue goes on today
     assert f"DTSTART;VALUE=DATE:{in_three_days}" in graphs
-    assert "SUMMARY:Review: Graphs\\, BFS\; DFS" in graphs
+    assert r"SUMMARY:Review: Graphs\, BFS\; DFS" in graphs
     assert "DESCRIPTION:Traversal\\nand shortest paths\\n1 of 1 reviews correct" in graphs
 
     # same UID on the next export, so calendars update the event

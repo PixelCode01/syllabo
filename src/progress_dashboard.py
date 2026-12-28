@@ -42,6 +42,15 @@ class ProgressDashboard:
         def when(e):
             return datetime.fromisoformat(e["date"])
 
+        valid_reviews = []
+        for e in reviews:
+            try:
+                when(e)
+            except (KeyError, ValueError, TypeError):
+                continue
+            valid_reviews.append(e)
+        reviews = valid_reviews
+
         studied = {e["topic"].lower() for e in reviews + sessions if e.get("topic")}
         scores = [e["percentage"] for e in quizzes if isinstance(e.get("percentage"), (int, float))]
         current, longest = streaks((when(e).date() for e in quizzes + sessions + reviews), today)
@@ -51,11 +60,13 @@ class ProgressDashboard:
             title = e.get('title') or 'Quiz'
             if not title.lower().startswith('quiz'):
                 title = f"Quiz: {title}"
-            recent.append((when(e), f"{title}, {e['score']}/{e['answered']} ({e['percentage']:.0f}%)"))
+            pct = e.get('percentage')
+            pct_text = f" ({pct:.0f}%)" if isinstance(pct, (int, float)) else ""
+            recent.append((when(e), f"{title}, {e.get('score', 0)}/{e.get('answered', 0)}{pct_text}"))
         for e in sessions:
-            recent.append((when(e), f"Studied {e['topic']} for {e['minutes']} min"))
+            recent.append((when(e), f"Studied {e.get('topic', 'Unknown')} for {e.get('minutes') or 0} min"))
         for e in reviews:
-            recent.append((when(e), f"Reviewed {e['topic']} ({'right' if e['success'] else 'wrong'})"))
+            recent.append((when(e), f"Reviewed {e.get('topic', 'Unknown')} ({'right' if e.get('success') else 'wrong'})"))
         recent.sort(key=lambda r: r[0], reverse=True)
 
         return {
@@ -63,13 +74,13 @@ class ProgressDashboard:
             'quizzes_taken': len(quizzes),
             'average_score': sum(scores) / len(scores) if scores else 0.0,
             'study_sessions': len(sessions),
-            'study_minutes': sum(e.get('minutes', 0) for e in sessions),
+            'study_minutes': sum(e.get('minutes') or 0 for e in sessions),
             'current_streak': current,
             'longest_streak': longest,
             'this_week': {
                 'quizzes': sum(1 for e in quizzes if when(e) >= week_ago),
                 'sessions': sum(1 for e in sessions if when(e) >= week_ago),
-                'minutes': sum(e.get('minutes', 0) for e in sessions if when(e) >= week_ago),
+                'minutes': sum(e.get('minutes') or 0 for e in sessions if when(e) >= week_ago),
                 'reviews': sum(1 for e in reviews if when(e) >= week_ago),
             },
             'reviews_due': len(self.spaced_repetition.get_due_topics()),

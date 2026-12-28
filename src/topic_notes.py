@@ -40,29 +40,42 @@ class TopicNotes:
         if not topic or not text:
             raise ValueError("Both a topic and some text are needed.")
         data = self._load()
-        entry = data.setdefault(self._key(topic), {"topic": topic, "notes": []})
+        key = self._key(topic)
+        entry = data.get(key)
+        if not isinstance(entry, dict) or not isinstance(entry.get("notes"), list):
+            entry = {"topic": topic, "notes": []}
+            data[key] = entry
         entry["notes"].append({"text": text, "added": datetime.now().isoformat(timespec="seconds")})
         self._save(data)
         return len(entry["notes"])
 
     def get(self, topic: str) -> List[Dict]:
-        return self._load().get(self._key(topic), {}).get("notes", [])
+        entry = self._load().get(self._key(topic))
+        if not isinstance(entry, dict) or not isinstance(entry.get("notes"), list):
+            return []
+        return [n for n in entry["notes"] if isinstance(n, dict) and "text" in n]
 
     def text(self, topic: str) -> str:
         return "\n\n".join(n["text"] for n in self.get(topic))
 
     def topics(self) -> List[Dict]:
         """[{topic, count, last}] with the most recently noted first."""
-        out = [{"topic": e.get("topic", key), "count": len(e.get("notes", [])),
-                "last": max((n.get("added", "") for n in e.get("notes", [])), default="")}
-               for key, e in self._load().items() if e.get("notes")]
+        out = []
+        for key, e in self._load().items():
+            if not isinstance(e, dict) or not isinstance(e.get("notes"), list):
+                continue
+            notes = [n for n in e["notes"] if isinstance(n, dict) and "text" in n]
+            if notes:
+                out.append({"topic": e.get("topic", key), "count": len(notes),
+                            "last": max((n.get("added", "") for n in notes), default="")})
         return sorted(out, key=lambda t: t["last"], reverse=True)
 
     def delete(self, topic: str, index: Optional[int] = None) -> bool:
         """Delete note number `index` (1-based), or all of the topic's notes."""
         data = self._load()
         key = self._key(topic)
-        notes = data.get(key, {}).get("notes", [])
+        entry = data.get(key)
+        notes = entry.get("notes", []) if isinstance(entry, dict) and isinstance(entry.get("notes"), list) else []
         if not notes:
             return False
         if index is None:

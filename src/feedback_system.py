@@ -12,12 +12,20 @@ class FeedbackSystem:
     
     def _load_feedback(self) -> Dict:
         if os.path.exists(self.feedback_file):
-            with open(self.feedback_file, 'r') as f:
-                return json.load(f)
+            try:
+                with open(self.feedback_file, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                if isinstance(data, dict) and "videos" in data and "topics" in data:
+                    return data
+            except (OSError, ValueError):
+                pass
         return {"videos": {}, "topics": {}}
     
     def _save_feedback(self):
-        with open(self.feedback_file, 'w') as f:
+        directory = os.path.dirname(self.feedback_file)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+        with open(self.feedback_file, 'w', encoding='utf-8') as f:
             json.dump(self.feedback_data, f, indent=2)
     
     def add_video_feedback(self, video_id: str, topic: str, rating: int, comment: str = ""):

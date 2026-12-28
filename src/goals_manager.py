@@ -38,9 +38,9 @@ def measure(unit: str, events: List[Dict]) -> Optional[int]:
     sessions = [e for e in events if e['kind'] == 'session']
     quizzes = [e for e in events if e['kind'] == 'quiz']
     if kind == 'minutes':
-        return sum(e.get('minutes', 0) for e in sessions)
+        return sum(e.get('minutes') or 0 for e in sessions)
     if kind == 'hours':
-        return sum(e.get('minutes', 0) for e in sessions) // 60
+        return sum(e.get('minutes') or 0 for e in sessions) // 60
     if kind == 'topics':
         return len({e['topic'].lower() for e in events
                     if e['kind'] in ('session', 'review') and e.get('topic')})
@@ -89,19 +89,25 @@ class GoalsManager:
         try:
             # Create data directory if it doesn't exist
             import os
-            os.makedirs(os.path.dirname(self.goals_file), exist_ok=True)
+            directory = os.path.dirname(self.goals_file)
+            if directory:
+                os.makedirs(directory, exist_ok=True)
             with open(self.goals_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
                 return {
                     goal_id: StudyGoal(**goal_data) 
                     for goal_id, goal_data in data.items()
                 }
-        except (FileNotFoundError, UnicodeDecodeError, json.JSONDecodeError):
+        except (FileNotFoundError, UnicodeDecodeError, json.JSONDecodeError, TypeError):
             # If file doesn't exist or has encoding issues, start fresh
             return {}
     
     def _save_goals(self):
         """Save goals to file"""
+        import os
+        directory = os.path.dirname(self.goals_file)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
         data = {goal_id: asdict(goal) for goal_id, goal in self.goals.items()}
         with open(self.goals_file, 'w', encoding='utf-8') as f:
             json.dump(data, f, indent=2, ensure_ascii=False)

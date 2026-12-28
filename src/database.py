@@ -14,7 +14,9 @@ class SyllaboDatabase:
         try:
             # Create data directory if it doesn't exist
             import os
-            os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
+            directory = os.path.dirname(self.db_path)
+            if directory:
+                os.makedirs(directory, exist_ok=True)
             with sqlite3.connect(self.db_path) as conn:
                 cursor = conn.cursor()
                 
@@ -125,7 +127,7 @@ class SyllaboDatabase:
                     (id, title, channel, description, duration, view_count, like_count, relevance_score, sentiment_score)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ''', (
-                    video['id'], video['title'], video['channel'], 
+                    video['id'], video.get('title', 'Untitled'), video.get('channel', ''),
                     video.get('description', ''), video.get('duration', ''),
                     video.get('view_count', 0), video.get('like_count', 0),
                     video.get('relevance_score', 0), video.get('sentiment_score', 0)
@@ -187,7 +189,7 @@ class SyllaboDatabase:
             with sqlite3.connect(self.db_path) as conn:
                 cursor = conn.cursor()
                 cursor.execute(
-                    "SELECT id, title, created_at FROM syllabi ORDER BY created_at DESC LIMIT ?",
+                    "SELECT id, title, created_at FROM syllabi ORDER BY created_at DESC, id DESC LIMIT ?",
                     (limit,)
                 )
                 return [{"id": row[0], "title": row[1], "created_at": row[2]} for row in cursor.fetchall()]
@@ -205,7 +207,7 @@ class SyllaboDatabase:
                     FROM syllabi s
                     LEFT JOIN topics t ON s.id = t.syllabus_id
                     GROUP BY s.id, s.title, s.created_at
-                    ORDER BY s.created_at DESC
+                    ORDER BY s.created_at DESC, s.id DESC
                     LIMIT ?
                 ''', (limit,))
                 
@@ -280,13 +282,16 @@ class SyllaboDatabase:
                     SELECT t.id, t.name, t.subtopics, t.created_at, s.title as syllabus_title
                     FROM topics t
                     LEFT JOIN syllabi s ON t.syllabus_id = s.id
-                    ORDER BY t.created_at DESC
+                    ORDER BY t.created_at DESC, t.id DESC
                 ''')
                 
                 topics = []
                 for row in cursor.fetchall():
                     topic_id, name, subtopics_json, created_at, syllabus_title = row
-                    subtopics = json.loads(subtopics_json) if subtopics_json else []
+                    try:
+                        subtopics = json.loads(subtopics_json) if subtopics_json else []
+                    except ValueError:
+                        subtopics = []
                     topics.append({
                         'id': topic_id,
                         'name': name,

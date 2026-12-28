@@ -71,12 +71,13 @@ class SpacedRepetitionEngine:
     
     def add_topic(self, topic_name: str, description: str = "") -> bool:
         """Add a new topic for spaced repetition"""
-        if topic_name in self.items:
-            return False
-        
         # Ensure topic_name is not None or empty
         if topic_name is None or topic_name.strip() == "":
             print("Error: Cannot add topic with empty name")
+            return False
+
+        topic_name = topic_name.strip()
+        if self.resolve(topic_name) is not None:
             return False
         
         try:
@@ -108,7 +109,7 @@ class SpacedRepetitionEngine:
         if topic_name in self.items:
             return topic_name
         wanted = (topic_name or "").strip().casefold()
-        matches = [name for name in self.items if name.casefold() == wanted]
+        matches = [name for name in self.items if name.strip().casefold() == wanted]
         return matches[0] if len(matches) == 1 else None
 
     def mark_review(self, topic_name: str, success: bool) -> bool:
@@ -255,7 +256,9 @@ class SpacedRepetitionEngine:
                 'retention_rate': 0,
                 'learning_velocity': 0,
                 'difficulty_distribution': {},
-                'mastery_progression': []
+                'mastery_progression': [],
+                'total_reviews': 0,
+                'average_interval': 0
             }
         
         total_reviews = sum(item.total_reviews for item in self.items.values())

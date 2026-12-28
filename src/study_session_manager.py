@@ -110,14 +110,15 @@ class StudySessionManager:
         if not self.current_session:
             return {"error": "No active session"}
         
-        self.current_session.actual_duration = int(
+        self.current_session.actual_duration = max(0, int(
             (datetime.now() - self.current_session.start_time).total_seconds() / 60
-        )
+        ))
         self.current_session.completion_status = completion_status
         self.current_session.notes = notes
         
         # Calculate focus score based on planned vs actual duration
-        focus_score = min(1.0, self.current_session.actual_duration / self.current_session.planned_duration)
+        planned = self.current_session.planned_duration
+        focus_score = min(1.0, self.current_session.actual_duration / planned) if planned > 0 else 1.0
         self.current_session.focus_score = focus_score
         
         session_summary = {
@@ -157,7 +158,7 @@ class StudySessionManager:
         """Suggest the next topic to study based on spaced repetition"""
         due_topics = self.spaced_repetition.get_due_topics()
         if due_topics:
-            return due_topics[0]['topic_name']
+            return due_topics[0].topic_name
         return None
     
     def _schedule_break_end_notification(self, break_duration: int):
